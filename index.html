@@ -1729,15 +1729,14 @@ div.rp-rem:hover{background:none}
 .dchip[aria-expanded="true"]{background:var(--c);border-color:var(--c);color:var(--surface)}
 .dchip[data-k="flow"]{--c:var(--dc-flow)}
 .dchip[data-k="budget"]{--c:var(--dc-budget)}
-.dchip[data-k="goals"]{--c:var(--dc-goals)}
 .dchip[data-k="nospend"]{--c:var(--dc-nospend)}
 .dchip[data-k="health"]{--c:var(--dc-health)}
 .dchip[data-k="spend"]{--c:var(--dc-spend)}
-:root{--dc-flow:#0B6B4B;--dc-budget:#1F5FA6;--dc-goals:#6B3FB0;--dc-nospend:#8A5B10;--dc-health:#A8335F;--dc-spend:#B4500F}
+:root{--dc-flow:#0B6B4B;--dc-budget:#1F5FA6;--dc-nospend:#8A5B10;--dc-health:#A8335F;--dc-spend:#B4500F}
 @media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]){--dc-flow:#3FCB92;--dc-budget:#6FA8EE;--dc-goals:#B79AF2;--dc-nospend:#E5B25B;--dc-health:#F27FAA;--dc-spend:#F39A5C}
+  :root:not([data-theme="light"]){--dc-flow:#3FCB92;--dc-budget:#6FA8EE;--dc-nospend:#E5B25B;--dc-health:#F27FAA;--dc-spend:#F39A5C}
 }
-:root[data-theme="dark"]{--dc-flow:#3FCB92;--dc-budget:#6FA8EE;--dc-goals:#B79AF2;--dc-nospend:#E5B25B;--dc-health:#F27FAA;--dc-spend:#F39A5C}
+:root[data-theme="dark"]{--dc-flow:#3FCB92;--dc-budget:#6FA8EE;--dc-nospend:#E5B25B;--dc-health:#F27FAA;--dc-spend:#F39A5C}
 /* a panel the bar has not opened */
 .dash-off{display:none !important}
 /* the open one reads as hanging off its chip */
@@ -4019,14 +4018,6 @@ html.locked #lockScreen::before{
       <button class="eb-b" id="budgetStart">Set budgets</button>
     </div>
 
-    <section class="budgetcard goalcard" id="goalsCard" hidden>
-      <div class="bc-head">
-        <div class="bc-t">Savings goals</div>
-        <div class="bc-n" id="goalsNote"></div>
-      </div>
-      <div id="goalRows"></div>
-    </section>
-
     <section class="budgetcard nscard" id="noSpendCard" hidden>
       <div class="bc-head">
         <div class="bc-t">No-spend days</div>
@@ -5683,7 +5674,7 @@ const I18N_DE = {
 "No goals yet.": "Noch keine Ziele.",
 "Settings › Accounts › Savings goals": "Einstellungen › Konten › Sparziele",
 "Open More › Settings › Accounts and, under Savings goals, tap + New goal.": "Öffne Mehr › Einstellungen › Konten und tippe unter Sparziele auf + Neues Ziel.",
-"They show on the dashboard as soon as you have one; tap one there or in Accounts to open it.": "Sie erscheinen auf der Übersicht, sobald du eines hast; tippe eines dort oder unter Konten an, um es zu öffnen.",
+"Tap one in Accounts to open it.": "Tippe eines unter Konten an, um es zu öffnen.",
 "Settings › Bills & subscriptions": "Einstellungen › Rechnungen & Abos",
 "Settings › Bills & subscriptions › +": "Einstellungen › Rechnungen & Abos › +",
 "Open More › Settings › Bills & subscriptions.": "Öffne Mehr › Einstellungen › Rechnungen & Abos.",
@@ -5904,7 +5895,6 @@ const I18N_DE = {
 "Link copied": "Link kopiert",
 "No-spend days": "Tage ohne Ausgaben",
 "Goal": "Ziel",
-"Goals": "Ziele",
 "No-spend": "Ohne Ausgaben",
 "Spending": "Ausgaben",
 "Dashboard panels": "Bereiche der Übersicht",
@@ -7189,7 +7179,7 @@ const I18N_DE = {
 "Tap the one you want.": "Tippe auf den gewünschten.",
 "Tap the pencil beside the account.": "Tippe auf den Stift neben dem Konto.",
 "Tap the period's name, or Today, to come back to now.": "Tippe auf den Namen des Zeitraums oder auf Heute, um zum Jetzt zurückzukehren.",
-"Under the totals, tap Money, Budget, Goals, No-spend, Health or Spending.": "Tippe unter den Summen auf Geld, Budget, Ziele, Ohne Ausgaben, Gesundheit oder Ausgaben.",
+"Under the totals, tap Money, Budget, No-spend, Health or Spending.": "Tippe unter den Summen auf Geld, Budget, Ohne Ausgaben, Gesundheit oder Ausgaben.",
 "Tap the ✕ on the snapshot you want gone, and confirm.": "Tippe beim Stand, der weg soll, auf ✕ und bestätige.",
 "Tap € Euro to go back.": "Tippe auf € Euro, um zurückzugehen.",
 "Tap ₹ Rupee. Every amount is now shown in rupees, and new entries are typed in rupees.": "Tippe auf ₹ Rupie. Jeder Betrag wird jetzt in Rupien angezeigt, und neue Einträge werden in Rupien eingegeben.",
@@ -7843,7 +7833,7 @@ if (APP_LANG === "de"){
 
 /* Both lines are rewritten by tools/bump-version.mjs on every release —
    edit the scheme there, not here. */
-const APP_VERSION = "4.1.0";
+const APP_VERSION = "4.1.1";
 const APP_BUILT = "2026-11-19";
 
 const KEY = "panappai.v1";
@@ -11197,7 +11187,6 @@ function periodStats(txns){
    money going both ways, the envelope budgets are kept in, a pulse for health,
    and the same pie the Reports screen uses for where it went. */
 const PANEL_ICON = {
-  goal:   '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/>',
   flow:   '<path d="M7 3.5v12"/><path d="M3.6 12.1L7 15.5l3.4-3.4"/>' +
           '<path d="M17 20.5v-12"/><path d="M13.6 11.9L17 8.5l3.4 3.4"/>',
   budget: '<rect x="3" y="5.5" width="18" height="13" rx="2"/>' +
@@ -11276,8 +11265,6 @@ const DASH_PANELS = [
   { key:"budget",  label:"Budget",   title:"Budget",
     find:() => !$("#budgetCard").hidden ? $("#budgetCard") : (!$("#budgetEmpty").hidden ? $("#budgetEmpty") : null),
     also:() => [$("#budgetCard"), $("#budgetEmpty")] },
-  { key:"goals",   label:"Goals",    title:"Savings goals",
-    find:() => !$("#goalsCard").hidden ? $("#goalsCard") : null },
   { key:"nospend", label:"No-spend", title:"No-spend days",
     find:() => !$("#noSpendCard").hidden ? $("#noSpendCard") : null },
   { key:"health",  label:"Health",   title:"Period health",
@@ -11310,7 +11297,7 @@ function renderDashBar(){
     chip.title = d.title;
     chip.innerHTML =
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" ' +
-      'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + PANEL_ICON[d.key === "goals" ? "goal" : d.key] + '</svg>' +
+      'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + PANEL_ICON[d.key] + '</svg>' +
       '<span>' + esc(d.label) + '</span>';
     chip.addEventListener("click", () => dashToggle(d.key));
     bar.appendChild(chip);
@@ -19411,21 +19398,14 @@ function goalRow(g){
   row.addEventListener("click", () => openGoal(g.id));
   return row;
 }
+/* Goals live in Settings › Accounts only: the dashboard card was taken off to
+   keep the dashboard to what is watched every day. */
 function renderGoals(){
-  const card = $("#goalsCard");
   const list = goalsOf();
   const inAcct = $("#acctGoals");
   inAcct.innerHTML = "";
   if (list.length) list.forEach(g => inAcct.appendChild(goalRow(g)));
   else inAcct.appendChild(el("div", "note", "No goals yet."));
-  card.hidden = !list.length;
-  if (!list.length) return;
-  const host = $("#goalRows");
-  host.innerHTML = "";
-  list.forEach(g => host.appendChild(goalRow(g)));
-  const saved = list.reduce((n, g) => n + goalStats(g).saved, 0), target = list.reduce((n, g) => n + g.target, 0);
-  $("#goalsNote").textContent = fmt(saved) + " of " + fmt(target);
-  makeFoldable(card, "goals", card.querySelector(".bc-t"), PANEL_ICON.goal);
 }
 /** Settings › Accounts, scrolled to its Savings goals. */
 function openGoals(){
@@ -20253,7 +20233,7 @@ const ASK_TOPICS = [
       "Open the goal and use Add whenever you put money aside; Take out if you use some."],
       ["With a date, the goal says how much to put aside each month to make it.",
        "Goals are your own record of money set aside: they do not change “In the account now”.",
-       "They show on the dashboard as soon as you have one; tap one there or in Accounts to open it."],
+       "Tap one in Accounts to open it."],
       [["Open goals", () => { sheetClose(); openGoals(); }]]) },
   { g:"howto", q:"Find an entry", words:["find an entry", "search", "search entries", "where is", "look for",
             "find netflix", "suchen", "eintrag finden"],
@@ -20462,7 +20442,7 @@ const ASK_TOPICS = [
       []) },
   { g:"howto", q:"Open a dashboard panel", words:["fold", "collapse", "hide a panel", "expand a panel", "fold panel", "open a panel", "coloured bar", "chips"],
     build:howTo("Open a dashboard panel", "Tap its chip in the coloured bar", [
-      "Under the totals, tap Money, Budget, Goals, No-spend, Health or Spending.",
+      "Under the totals, tap Money, Budget, No-spend, Health or Spending.",
       "Tap the chip again, or the panel's title, to close it."],
       ["One panel is open at a time, so the dashboard fits on one screen. It opens with all of them closed."],
       []) },

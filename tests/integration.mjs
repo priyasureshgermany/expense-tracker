@@ -765,17 +765,16 @@ const tests = [
     assert.deepEqual(r.srcSame, ["2026-03-05", 118000, "Wocheneinkauf"], "the original is untouched");
   }},
 
-  { name: "savings goals (in Accounts): create, add, take out, undo a removal, reach it, delete and undo — and the card follows", async run(pg){
+  { name: "savings goals (in Accounts): create, add, take out, undo a removal, reach it, delete and undo — and nothing on the dashboard", async run(pg){
     const r = await pg.fn(async () => {
       const wait = ms => new Promise(r => setTimeout(r, ms));
       const $q = s => document.querySelector(s);
       __T.useBook();
       state.goals = [];
       render(); await wait(50);
-      const out = { cardBefore: $q("#goalsCard").hidden };
+      const out = {};
       out.inMore = !!$q('#moreMenu [data-more="goals"]');
       out.tile = !!$q('#setMenu .setrow[data-pane="goals"]');
-      out.cardPlus = !!$q("#goalsCard button.bc-edit");
       openSettings(); await wait(250);
       $q('#setMenu .setrow[data-pane="accounts"]').click(); await wait(300);
       out.empty = $q("#acctGoals").textContent;
@@ -795,10 +794,10 @@ const tests = [
       out.afterRemove = g.adds.length;
       $q("#toast .toast-act").click(); await wait(100);
       out.afterUndo = g.adds.map(a => a.amount);
-      /* the card on the dashboard says the same */
-      out.card = { hidden: $q("#goalsCard").hidden, row: $q("#goalRows .gr-s").textContent, line: $q("#goalRows .gr-p").textContent,
-                   note: $q("#goalsNote").textContent };
+      /* Accounts lists it with its monthly line; the dashboard has no card or chip */
+      out.acctLine = $q("#acctGoals .goalrow .gr-p") && $q("#acctGoals .goalrow .gr-p").textContent;
       out.wantLine = "≈ " + fmt(Math.ceil(160000 / 8)) + " a month until Jun 2027";
+      out.onDash = !!$q("#viewDash .goalrow, #goalsCard, #dashBar .dchip[data-k=goals]");
       out.inAcct = [...document.querySelectorAll("#acctGoals .goalrow .gr-n")].map(n => n.textContent);
       /* reach it */
       amt("1.600"); $q("#gIn").click(); await wait(150);
@@ -813,10 +812,8 @@ const tests = [
       __T.restore();
       return out;
     });
-    assert.equal(r.cardBefore, true, "no goals, no card");
     assert.equal(r.inMore, false, "not in More");
     assert.equal(r.tile, false, "no Settings tile of their own");
-    assert.equal(r.cardPlus, false, "the dashboard card only shows progress");
     assert.equal(r.empty, "No goals yet.");
     assert.equal(r.title, "Trip to India");
     assert.deepEqual(r.adds, [50000, -10000]);
@@ -824,10 +821,8 @@ const tests = [
     assert.equal(ns(r.hero), "400,00 € of 2.000,00 €");
     assert.equal(r.afterRemove, 1);
     assert.deepEqual(r.afterUndo, [50000, -10000]);
-    assert.equal(r.card.hidden, false);
-    assert.equal(ns(r.card.row), "400,00 € of 2.000,00 €");
-    assert.equal(ns(r.card.line), ns(r.wantLine), "1 600 € over 8 months");
-    assert.equal(ns(r.card.note), "400,00 € of 2.000,00 €");
+    assert.equal(ns(r.acctLine), ns(r.wantLine), "1 600 € over 8 months");
+    assert.equal(r.onDash, false, "goals are not on the dashboard");
     assert.deepEqual(r.inAcct, ["Trip to India"], "listed under Settings › Accounts");
     assert.equal(r.reached, "Reached — well done!");
     assert.equal(r.gone, 0);
