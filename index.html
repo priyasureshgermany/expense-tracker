@@ -304,7 +304,7 @@ html.amounts-shown .eyebtn{color:var(--accent)}
 /* A card like the rest of the dashboard rather than a full-bleed band divided
    off by a rule underneath it. */
 .statement{
-  margin:14px 14px 0;padding:17px 16px 16px;
+  margin:12px 14px 0;padding:14px 16px 14px;
   background:var(--surface);border-radius:var(--r-lg);
   border:1px solid var(--line);
 }
@@ -313,7 +313,7 @@ html.amounts-shown .eyebtn{color:var(--accent)}
   color:var(--ink-3);font-weight:600;
 }
 .net{
-  font-size:clamp(38px,12vw,50px);
+  font-size:clamp(34px,10.5vw,44px);
   font-weight:600; letter-spacing:-.035em; line-height:1.02;
   margin:6px 0 2px; font-variant-numeric:proportional-nums;
   display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;
@@ -325,7 +325,7 @@ html.amounts-shown .eyebtn{color:var(--accent)}
 .net.is-pos{color:var(--pos)} .net.is-neg{color:var(--neg)}
 
 .tiles{
-  display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px;
+  display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;
 }
 .tile{
   background:var(--surface-2);
@@ -369,7 +369,7 @@ button.tile:hover .tile-go{color:var(--accent)}
 .tile .sub{font-size:11px;color:var(--ink-3)}
 
 /* ---------- Meter ---------- */
-.meter-wrap{margin-top:16px}
+.meter-wrap{margin-top:13px}
 .meter-head{
   display:flex;justify-content:space-between;align-items:baseline;gap:10px;
   margin-bottom:7px;
@@ -445,7 +445,7 @@ button.tile:hover .tile-go{color:var(--accent)}
 
 /* ---------- Account balance ---------- */
 .balcard{
-  margin:14px 14px 0;padding:15px 16px 16px;
+  margin:12px 14px 0;padding:13px 16px 14px;
   background:linear-gradient(140deg,#0C4C6E,#12708F 55%,#1E8F86);
   border-radius:var(--r-lg);box-shadow:var(--shadow-md);
 }
@@ -1701,6 +1701,47 @@ div.rp-rem:hover{background:none}
 .foldt:hover .foldchev{color:var(--ink-2)}
 .folded .foldchev{transform:rotate(-90deg)}
 .foldt:focus-visible{outline:2px solid var(--accent-mid);outline-offset:3px;border-radius:7px}
+
+/* ---------- the dashboard's panel bar ----------
+
+   Every panel below the summary used to be stacked down the page, folded or
+   not, which took two screens of scrolling to get past. Now they are one row of
+   coloured chips and at most one panel is open, right under the row — so the
+   dashboard fits on one phone screen. A panel opened from here looks exactly
+   as it always did; tapping its chip again, or its own title, puts it back. */
+.dashbar{
+  margin:12px 14px 0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;
+}
+.dashbar:empty{display:none}
+.dchip{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  min-width:0;padding:9px 3px 8px;border-radius:14px;
+  background:color-mix(in srgb, var(--c) 11%, var(--surface));
+  border:1px solid color-mix(in srgb, var(--c) 28%, transparent);
+  color:var(--c);font-size:10.5px;font-weight:600;line-height:1.15;
+  transition:background .18s,color .18s,border-color .18s,transform .12s;
+}
+.dchip svg{width:19px;height:19px;flex:none}
+.dchip span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dchip:hover{background:color-mix(in srgb, var(--c) 18%, var(--surface))}
+.dchip:active{transform:scale(.96)}
+.dchip:focus-visible{outline:2px solid var(--c);outline-offset:2px}
+.dchip[aria-expanded="true"]{background:var(--c);border-color:var(--c);color:var(--surface)}
+.dchip[data-k="flow"]{--c:var(--dc-flow)}
+.dchip[data-k="budget"]{--c:var(--dc-budget)}
+.dchip[data-k="goals"]{--c:var(--dc-goals)}
+.dchip[data-k="nospend"]{--c:var(--dc-nospend)}
+.dchip[data-k="health"]{--c:var(--dc-health)}
+.dchip[data-k="spend"]{--c:var(--dc-spend)}
+:root{--dc-flow:#0B6B4B;--dc-budget:#1F5FA6;--dc-goals:#6B3FB0;--dc-nospend:#8A5B10;--dc-health:#A8335F;--dc-spend:#B4500F}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--dc-flow:#3FCB92;--dc-budget:#6FA8EE;--dc-goals:#B79AF2;--dc-nospend:#E5B25B;--dc-health:#F27FAA;--dc-spend:#F39A5C}
+}
+:root[data-theme="dark"]{--dc-flow:#3FCB92;--dc-budget:#6FA8EE;--dc-goals:#B79AF2;--dc-nospend:#E5B25B;--dc-health:#F27FAA;--dc-spend:#F39A5C}
+/* a panel the bar has not opened */
+.dash-off{display:none !important}
+/* the open one reads as hanging off its chip */
+#viewDash .dash-on{margin-top:10px}
 
 /* 1fr → 0fr animates to the panel's real height, whatever that turns out to
    be, which max-height cannot do without a guess that is wrong for one panel
@@ -3952,20 +3993,9 @@ html.locked #lockScreen::before{
       </div>
     </section>
 
-    <div class="demobar" id="demoBar" hidden>
-      <div class="db-t">You're looking at example data</div>
-      <div class="db-s">Have a click around, then clear it and start on your own numbers.</div>
-      <button class="db-b" id="clearDemo">Clear examples &amp; start fresh</button>
-    </div>
-
-    <div class="demobar" id="installBar" hidden>
-      <button class="db-x" id="installClose" aria-label="Dismiss">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" width="15" height="15"><path d="M18 6L6 18M6 6l12 12"/></svg>
-      </button>
-      <div class="db-t">Install பணப்பை</div>
-      <div class="db-s" id="installText">Add it to your home screen for a full-screen app with offline access.</div>
-      <button class="db-b" id="installBtn">Install app</button>
-    </div>
+    <!-- straight under the totals, above any banner, so it is on the first
+         screen whatever else is showing -->
+    <nav class="dashbar" id="dashBar" aria-label="Dashboard panels"></nav>
 
     <div id="charts"></div>
 
@@ -4021,6 +4051,23 @@ html.locked #lockScreen::before{
     </section>
 
     <div id="breakdown"></div>
+
+    <!-- the banners come after the panels, so a panel opened from the bar sits
+         right under it -->
+    <div class="demobar" id="demoBar" hidden>
+      <div class="db-t">You're looking at example data</div>
+      <div class="db-s">Have a click around, then clear it and start on your own numbers.</div>
+      <button class="db-b" id="clearDemo">Clear examples &amp; start fresh</button>
+    </div>
+
+    <div class="demobar" id="installBar" hidden>
+      <button class="db-x" id="installClose" aria-label="Dismiss">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" width="15" height="15"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+      <div class="db-t">Install பணப்பை</div>
+      <div class="db-s" id="installText">Add it to your home screen for a full-screen app with offline access.</div>
+      <button class="db-b" id="installBtn">Install app</button>
+    </div>
   </div>
 
   <div id="viewEntries" hidden>
@@ -5857,6 +5904,10 @@ const I18N_DE = {
 "Link copied": "Link kopiert",
 "No-spend days": "Tage ohne Ausgaben",
 "Goal": "Ziel",
+"Goals": "Ziele",
+"No-spend": "Ohne Ausgaben",
+"Spending": "Ausgaben",
+"Dashboard panels": "Bereiche der Übersicht",
 "Day streak": "Tage in Folge",
 "Best streak": "Beste Serie",
 "Goal reached": "Ziel erreicht",
@@ -6427,8 +6478,8 @@ const I18N_DE = {
 "First name": "Vorname",
 "Fix": "Fehlerbehebung",
 "Flex": "Flexibel",
-"Fold a dashboard panel": "Einen Bereich der Übersicht einklappen",
-"Folded panels stay folded the next time you open the app.": "Eingeklappte Bereiche bleiben beim nächsten Öffnen der App eingeklappt.",
+"Open a dashboard panel": "Einen Bereich der Übersicht öffnen",
+"One panel is open at a time, so the dashboard fits on one screen. It opens with all of them closed.": "Es ist immer nur ein Bereich offen, damit die Übersicht auf einen Bildschirm passt. Beim Öffnen sind alle zu.",
 "For things you spend on bit by bit — groceries, a buffer for odds and ends — set an amount for the period and watch it draw down as you spend.": "Für Dinge, für die du nach und nach ausgibst – Lebensmittel, ein Puffer für Kleinkram – lege einen Betrag für den Zeitraum fest und sieh zu, wie er beim Ausgeben schrumpft.",
 "For what this trip cost that the tiles do not name.": "Für das, was die Reise gekostet hat und die Kacheln nicht benennen.",
 "Forgot PIN?": "PIN vergessen?",
@@ -6584,6 +6635,7 @@ const I18N_DE = {
 "Minus": "Minus",
 "Misc": "Sonstiges",
 "Molkerei & Eier": "Molkerei & Eier",
+"Money": "Geld",
 "Money in": "Geld rein",
 "Money in, money out": "Geld rein, Geld raus",
 "Money in, money out —": "Geld rein, Geld raus –",
@@ -7118,12 +7170,12 @@ const I18N_DE = {
 "Tap See these entries to jump to the table filtered to it; tap the slice again to clear.": "Tippe auf Diese Einträge ansehen, um zur danach gefilterten Tabelle zu springen; tippe erneut auf das Stück, um es aufzuheben.",
 "Tap Set a 4-digit PIN and enter it twice.": "Tippe auf 4-stellige PIN festlegen und gib sie zweimal ein.",
 "Tap a chip again to drop it, or ✕ to clear everything.": "Tippe erneut auf einen Chip, um ihn zu entfernen, oder auf ✕, um alles zu löschen.",
-"Tap a panel's title": "Auf den Titel eines Bereichs tippen",
+"Tap its chip in the coloured bar": "Auf seinen Chip in der farbigen Leiste tippen",
 "Tap a slice to light it up": "Tippe auf ein Stück, um es hervorzuheben",
 "Tap a slice, or its name in the legend, to light it up and see its amount, share and entries.": "Tippe auf ein Stück oder seinen Namen in der Legende, um es hervorzuheben und Betrag, Anteil und Einträge zu sehen.",
 "Tap an account to see its snapshot and every entry since that made its figure.": "Tippe auf ein Konto, um seinen Stand und jeden Eintrag seitdem zu sehen, aus dem seine Zahl entstand.",
 "Tap it again to bring it back.": "Tippe erneut, um sie zurückzuholen.",
-"Tap it again to open it.": "Tippe erneut, um ihn zu öffnen.",
+"Tap the chip again, or the panel's title, to close it.": "Tippe erneut auf den Chip oder auf den Titel des Bereichs, um ihn zu schließen.",
 "Tap one to put its answer back on the display and carry on from it.": "Tippe auf eine, um ihr Ergebnis zurück ins Display zu holen und damit weiterzurechnen.",
 "Tap the + at the bottom right, then Expense.": "Tippe unten rechts auf +, dann auf Ausgabe.",
 "Tap the + at the bottom right, then Income.": "Tippe unten rechts auf +, dann auf Einnahme.",
@@ -7137,7 +7189,7 @@ const I18N_DE = {
 "Tap the one you want.": "Tippe auf den gewünschten.",
 "Tap the pencil beside the account.": "Tippe auf den Stift neben dem Konto.",
 "Tap the period's name, or Today, to come back to now.": "Tippe auf den Namen des Zeitraums oder auf Heute, um zum Jetzt zurückzukehren.",
-"Tap the title of Money in, money out; Budget; Period health; or Where the money goes.": "Tippe auf den Titel von Geld rein, Geld raus; Budget; Zeitraum-Gesundheit oder Wohin das Geld geht.",
+"Under the totals, tap Money, Budget, Goals, No-spend, Health or Spending.": "Tippe unter den Summen auf Geld, Budget, Ziele, Ohne Ausgaben, Gesundheit oder Ausgaben.",
 "Tap the ✕ on the snapshot you want gone, and confirm.": "Tippe beim Stand, der weg soll, auf ✕ und bestätige.",
 "Tap € Euro to go back.": "Tippe auf € Euro, um zurückzugehen.",
 "Tap ₹ Rupee. Every amount is now shown in rupees, and new entries are typed in rupees.": "Tippe auf ₹ Rupie. Jeder Betrag wird jetzt in Rupien angezeigt, und neue Einträge werden in Rupien eingegeben.",
@@ -7791,8 +7843,8 @@ if (APP_LANG === "de"){
 
 /* Both lines are rewritten by tools/bump-version.mjs on every release —
    edit the scheme there, not here. */
-const APP_VERSION = "4.0.12";
-const APP_BUILT = "2026-11-14";
+const APP_VERSION = "4.1.0";
+const APP_BUILT = "2026-11-19";
 
 const KEY = "panappai.v1";
 const THEME_KEY = "panappai.theme";
@@ -9633,6 +9685,7 @@ function render(){
   makeFoldable($("#noSpendCard"), "nospend", $("#noSpendCard .bc-t"), PANEL_ICON.nospend);
   makeFoldable($(".monthstrip-wrap"), "health", $(".monthstrip-t"), PANEL_ICON.health);
   paintPeriodHealthTag();
+  renderDashBar();
   $("#demoBar").hidden = !state.demo;
   $$("#viewEntries .seg button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.f === filter)));
 }
@@ -11202,18 +11255,82 @@ function makeFoldable(panel, key, titleEl, glyph){
   panel.appendChild(body);
   btn.setAttribute("aria-controls", body.id);
 
+  /* A panel is open only when the dashboard's bar has opened it, so it is never
+     folded in place; its title closes it back into the bar. */
   const apply = () => {
-    const shut = !!folds[key];
+    const shut = false;
     panel.classList.toggle("folded", shut);
     btn.setAttribute("aria-expanded", String(!shut));
     btn.title = shut ? "Show this" : "Hide this";
   };
-  btn.addEventListener("click", () => {
-    folds[key] = !folds[key];
-    saveFolds();
-    apply();
-  });
+  btn.addEventListener("click", () => dashToggle(key));
   apply();
+}
+
+/* The dashboard's panels as one bar of chips, in the order they sit on the
+   page. Each finds its panel afresh, since render() rebuilds some of them and
+   hides others that have nothing to show this period. */
+const DASH_PANELS = [
+  { key:"flow",    label:"Money",    title:"Money in, money out",
+    find:() => $("#charts .chartblock") },
+  { key:"budget",  label:"Budget",   title:"Budget",
+    find:() => !$("#budgetCard").hidden ? $("#budgetCard") : (!$("#budgetEmpty").hidden ? $("#budgetEmpty") : null),
+    also:() => [$("#budgetCard"), $("#budgetEmpty")] },
+  { key:"goals",   label:"Goals",    title:"Savings goals",
+    find:() => !$("#goalsCard").hidden ? $("#goalsCard") : null },
+  { key:"nospend", label:"No-spend", title:"No-spend days",
+    find:() => !$("#noSpendCard").hidden ? $("#noSpendCard") : null },
+  { key:"health",  label:"Health",   title:"Period health",
+    find:() => $("#viewDash .monthstrip-wrap") },
+  { key:"spend",   label:"Spending", title:"Where the money goes",
+    find:() => $("#breakdown .card") }
+];
+/* Closed every time the app opens: the point is a dashboard that fits on one
+   screen. Kept across render(), which runs on every edit. */
+let dashOpen = null;
+let dashSeq = 0;
+function renderDashBar(){
+  const bar = $("#dashBar");
+  if (!bar) return;
+  bar.innerHTML = "";
+  let openFound = false;
+  DASH_PANELS.forEach(d => {
+    const panel = d.find();
+    const all = (d.also ? d.also() : [panel]).filter(Boolean);
+    const on = !!panel && d.key === dashOpen;
+    all.forEach(p => { p.classList.toggle("dash-off", !on); p.classList.toggle("dash-on", on); });
+    if (!panel) return;
+    if (on) openFound = true;
+    if (!panel.id) panel.id = "dashp" + (++dashSeq);
+    const chip = el("button", "dchip");
+    chip.type = "button";
+    chip.dataset.k = d.key;
+    chip.setAttribute("aria-expanded", String(on));
+    chip.setAttribute("aria-controls", panel.id);
+    chip.title = d.title;
+    chip.innerHTML =
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" ' +
+      'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + PANEL_ICON[d.key === "goals" ? "goal" : d.key] + '</svg>' +
+      '<span>' + esc(d.label) + '</span>';
+    chip.addEventListener("click", () => dashToggle(d.key));
+    bar.appendChild(chip);
+  });
+  if (dashOpen && !openFound){ dashOpen = null; renderDashBar(); }
+}
+/** Opens one panel under the bar, or closes it if it is the one open. */
+function dashToggle(key){
+  /* the chips are rebuilt, so keep focus on the bar for a keyboard user */
+  const hadFocus = !!(document.activeElement && document.activeElement.closest && document.activeElement.closest("#dashBar"));
+  dashOpen = dashOpen === key ? null : key;
+  renderDashBar();
+  const chip = $('#dashBar .dchip[data-k="' + key + '"]');
+  if (chip && hadFocus) chip.focus({ preventScroll:true });
+  const d = DASH_PANELS.find(x => x.key === dashOpen);
+  const panel = d && d.find();
+  if (panel && panel.scrollIntoView){
+    const r = panel.getBoundingClientRect();
+    if (r.bottom > innerHeight - 100) panel.scrollIntoView({ behavior:"smooth", block:"nearest" });
+  }
 }
 
 /* =========================================================================
@@ -20343,11 +20460,11 @@ const ASK_TOPICS = [
       "Tapping பணப்பை at the top left also brings you back to this period's dashboard."],
       ["Period health's chips go straight to a period too."],
       []) },
-  { g:"howto", q:"Fold a dashboard panel", words:["fold", "collapse", "hide a panel", "expand a panel", "fold panel"],
-    build:howTo("Fold a dashboard panel", "Tap a panel's title", [
-      "Tap the title of Money in, money out; Budget; Period health; or Where the money goes.",
-      "Tap it again to open it."],
-      ["Folded panels stay folded the next time you open the app."],
+  { g:"howto", q:"Open a dashboard panel", words:["fold", "collapse", "hide a panel", "expand a panel", "fold panel", "open a panel", "coloured bar", "chips"],
+    build:howTo("Open a dashboard panel", "Tap its chip in the coloured bar", [
+      "Under the totals, tap Money, Budget, Goals, No-spend, Health or Spending.",
+      "Tap the chip again, or the panel's title, to close it."],
+      ["One panel is open at a time, so the dashboard fits on one screen. It opens with all of them closed."],
       []) },
   { g:"howto", q:"Hide the helper or the +", words:["hide the bubble", "hide the helper", "hide the plus", "tuck", "arrow at the edge", "bring back the plus"],
     build:howTo("Hide the helper or the +", "Swipe it off its edge", [

@@ -989,6 +989,11 @@ tests.push({ name: "ledger: a sideways swipe off the rows changes tab; rows, scr
     const wait = ms => new Promise(r => setTimeout(r, ms));
     const $q = s => document.querySelector(s);
     __T.useBook();
+    /* the book's period, not the real one: the on-row swipe needs a row to
+       land on, and the real period has none in the book once it moves past
+       October */
+    const keepView = view;
+    view = periodOf("2026-10-14");
     setPanel("entries");
     filter = "all"; typeFilter = null; render();
     await wait(100);
@@ -1032,6 +1037,7 @@ tests.push({ name: "ledger: a sideways swipe off the rows changes tab; rows, scr
     out.otherPanel = await swipe($q("#viewDash"), 300, 400, 140, 400);
     setPanel("entries");
 
+    view = keepView;
     filter = "all"; render();
     __T.restore();
     return out;

@@ -8,6 +8,9 @@ icon beside it — a repair, something that was not there before, or something
 existing made better. Guessing that from the wording alone does not work: “a bar
 fixed along the bottom” is not a bug.
 
+## 4.1.0 — 2026-11-19
+- better: Dashboard fits on one screen: its panels are now one row of coloured chips under the totals — Money, Budget, Goals, No-spend, Health and Spending. Tap one to open that panel just below; tap it again, or its title, to close.
+
 ## 4.0.12 — 2026-11-14
 - better: Quick add is now a small button beside Description instead of a row of its own: tap it, then say or type the whole line.
 - new: Description suggests your shops as you type — Lidl, REWE, Penny, dm, Teddy, Woolworth, C&A, H&M, Primark, Jaffna, Spiceland — and picking one sets its category.
