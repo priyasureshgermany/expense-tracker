@@ -5670,6 +5670,12 @@ const APP_LANG = (() => {
 function LOC(){ return APP_LANG === "de" ? "de-DE" : "en-GB"; }
 
 const I18N_DE = {
+"Transferred": "Umgebucht",
+"Marked as received": "Als erhalten markiert",
+"Marked as received · ": "Als erhalten markiert · ",
+"Marked as transferred": "Als umgebucht markiert",
+"Marked as transferred · ": "Als umgebucht markiert · ",
+"The row then carries a green Paid badge — Received for income, Transferred for a transfer — where the tick used to be.": "Die Zeile trägt dann ein grünes Bezahlt-Abzeichen — Erhalten bei Einnahmen, Umgebucht bei Umbuchungen — dort, wo früher das Häkchen war.",
 "Money you put aside for something — a trip, a laptop, a cushion. With a date, each goal says what to set aside a month.": "Geld, das du für etwas zurücklegst — eine Reise, einen Laptop, ein Polster. Mit Datum sagt jedes Ziel, was du im Monat zurücklegen solltest.",
 "No goals yet.": "Noch keine Ziele.",
 "Settings › Accounts › Savings goals": "Einstellungen › Konten › Sparziele",
@@ -7833,8 +7839,8 @@ if (APP_LANG === "de"){
 
 /* Both lines are rewritten by tools/bump-version.mjs on every release —
    edit the scheme there, not here. */
-const APP_VERSION = "4.1.1";
-const APP_BUILT = "2026-11-19";
+const APP_VERSION = "5.0.0";
+const APP_BUILT = "2026-12-02";
 
 const KEY = "panappai.v1";
 const THEME_KEY = "panappai.theme";
@@ -11698,7 +11704,7 @@ function txnRow(t, dark){
     lab.innerHTML = xfer
       ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l4 4-4 4M3 7h18M7 21l-4-4 4-4M21 17H3"/></svg>'
       : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>';
-    lab.appendChild(el("span", null, xfer ? "Moved" : t.type === "income" ? "Received" : "Paid"));
+    lab.appendChild(el("span", null, doneWord(xfer ? "transfer" : t.type)));
     col.appendChild(lab);
     row.appendChild(col);
   } else {
@@ -11938,7 +11944,7 @@ function attachSwipe(row, t, openBtn){
   const right = el("div", "sw-bg sw-right" + (t.status === "done" ? " back" : ""));
   right.innerHTML = t.status === "done"
     ? '<span>Planned</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></svg>'
-    : '<span>Paid</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>';
+    : '<span>' + doneWord(isTransfer(t) ? "transfer" : t.type) + '</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>';
   wrap.appendChild(left);
   wrap.appendChild(right);
   wrap.appendChild(row);
@@ -12183,7 +12189,7 @@ async function togglePaid(t, fromEl, after){
     t.status = "done";
     pop();
     save(); render(); if (after) after();
-    toast("Marked as paid · " + dayTitle(t.date).toLowerCase(), undo);
+    toast("Marked as " + doneWord(isTransfer(t) ? "transfer" : t.type).toLowerCase() + " · " + dayTitle(t.date).toLowerCase(), undo);
     return true;
   }
 
@@ -12191,7 +12197,7 @@ async function togglePaid(t, fromEl, after){
   t.status = nowDone ? "done" : "planned";
   if (nowDone) pop();
   save(); render(); if (after) after();
-  toast(t.status === "done" ? "Marked as paid" : "Moved back to planned", undo);
+  toast(t.status === "done" ? "Marked as " + doneWord(isTransfer(t) ? "transfer" : t.type).toLowerCase() : "Moved back to planned", undo);
   return true;
 }
 
@@ -12821,6 +12827,10 @@ function addCategory(){
 }
 $("#catAdd").addEventListener("click", addCategory);
 $("#catName").addEventListener("keydown", e => { if (e.key === "Enter") addCategory(); });
+/** What "settled" is called for each kind: an expense is paid, income received, a transfer transferred. */
+function doneWord(type){
+  return type === "transfer" ? "Transferred" : type === "income" ? "Received" : "Paid";
+}
 function syncEntryUI(){
   const xfer = draft.type === "transfer";
   /* What an entry is was settled when it was made: an expense does not become a
@@ -12833,12 +12843,18 @@ function syncEntryUI(){
     b.hidden = isEdit && !mine;
   });
   $("#eType").style.gridTemplateColumns = isEdit ? "1fr" : "repeat(3,1fr)";
-  $$("#eStatus button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === draft.status)));
+  $$("#eStatus button").forEach(b => {
+    b.setAttribute("aria-pressed", String(b.dataset.v === (xfer ? "done" : draft.status)));
+    if (b.dataset.v === "done") b.textContent = doneWord(draft.type);
+    /* a transfer has happened or is not an entry yet: no Planned to choose */
+    b.hidden = xfer && b.dataset.v === "planned";
+  });
+  $("#eStatus").style.gridTemplateColumns = xfer ? "1fr" : "";
   $("#amtWrap").className = "amtfield " + (xfer ? "" : (draft.type === "income" ? "in" : "out"));
-  /* A transfer has no category and no status: it is money you already had,
-     moving, and it either happened or it isn't an entry yet. */
+  /* A transfer has no category: it is money you already had, moving. Its
+     status is shown but not chosen — it either happened or isn't an entry yet. */
   $("#eCatWrap").hidden = xfer;
-  $("#eStatusWrap").hidden = xfer;
+  $("#eStatusWrap").hidden = false;
   $("#entryTitle").textContent = editing
     ? (xfer ? "Edit transfer" : "Edit entry")
     : (xfer ? "Self transfer" : "New entry");
@@ -20187,7 +20203,7 @@ const ASK_TOPICS = [
       "Open the வரவு செலவு tab — the Planned tab lists everything still to pay.",
       "Swipe the entry's row to the left until it turns green, and let go.",
       "A repeating bill asks when it was paid: today, or the day it was due."],
-      ["The row then carries a green Paid badge — Received for income, Moved for a transfer — where the tick used to be.",
+      ["The row then carries a green Paid badge — Received for income, Transferred for a transfer — where the tick used to be.",
        "Swiped by mistake? Swipe the paid row left again: it turns amber and goes back to Planned.",
        "Only paid entries move “In the account now”."],
       [["Open வரவு செலவு", ASK_GO.panel("entries")]]) },

@@ -8,6 +8,9 @@ icon beside it — a repair, something that was not there before, or something
 existing made better. Guessing that from the wording alone does not work: “a bar
 fixed along the bottom” is not a bug.
 
+## 5.0.0 — 2026-12-02
+- better: Status follows the kind: Paid for an expense, Received for income, Transferred for a self transfer — in the entry sheet, the badge, the swipe and the message.
+
 ## 4.1.1 — 2026-11-19
 - better: Savings goals are no longer on the dashboard — no card and no Goals chip. They are still under Settings › Accounts, nothing saved is lost.
 

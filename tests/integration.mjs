@@ -916,6 +916,44 @@ const tests = [
     assert.equal(r.back, true, "the editor's back arrow returns here");
   }},
 
+  { name: "status words follow the kind: Paid, Received, Transferred — in the sheet, the badge and the swipe", async run(pg){
+    const r = await pg.fn(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      const $q = s => document.querySelector(s);
+      __T.useBook();
+      const sheet = () => ({
+        shown: !$q("#eStatusWrap").hidden,
+        btns: [...document.querySelectorAll("#eStatus button")].filter(b => !b.hidden).map(b => b.textContent.trim()),
+        pressed: $q('#eStatus [aria-pressed="true"]') && $q('#eStatus [aria-pressed="true"]').textContent.trim() });
+      const out = {};
+      openEntry(null, "expense"); await wait(300); out.expense = sheet();
+      $q('#eType [data-v="income"]').click(); await wait(50); out.income = sheet();
+      $q('#eType [data-v="transfer"]').click(); await wait(50); out.transfer = sheet();
+      $q('#eType [data-v="expense"]').click(); await wait(50); out.back = sheet();
+      sheetClose(); await wait(200);
+      /* rows: a settled transfer's badge, a planned income's swipe */
+      state.txns.push({ id:"p1", type:"income", amount:9900, category:"salary", status:"planned", date:"2026-10-12",
+                        account:"a1", fromAccount:null, note:"Bonus" });
+      view = periodOf("2026-10-14");
+      $q('#viewTog [data-view="entries"]').click(); filter = "all"; render(); await wait(50);
+      const w = id => $q('#list .swipe[data-id="' + id + '"]');
+      out.incomeSwipe = w("p1").querySelector(".sw-right span").textContent;
+      filter = "transfer"; render(); await wait(50);        /* transfers have their own tab */
+      const xferRow = $q("#list .swipe");
+      out.xferBadge = xferRow && xferRow.querySelector(".pill.paid").textContent;
+      filter = "all";
+      $q('#viewTog [data-view="dash"]').click();
+      __T.restore();
+      return out;
+    });
+    assert.deepEqual(r.expense,  { shown:true, btns:["Paid", "Planned"],     pressed:"Paid" });
+    assert.deepEqual(r.income,   { shown:true, btns:["Received", "Planned"], pressed:"Received" });
+    assert.deepEqual(r.transfer, { shown:true, btns:["Transferred"],          pressed:"Transferred" });
+    assert.deepEqual(r.back,     { shown:true, btns:["Paid", "Planned"],     pressed:"Paid" });
+    assert.equal(r.xferBadge, "Transferred");
+    assert.equal(r.incomeSwipe, "Received");
+  }},
+
   { name: "backup round trip: out as JSON, back through restore, nothing lost", async run(pg){
     const r = await pg.fn(() => {
       __T.useBook();

@@ -95,7 +95,7 @@ Open `index.html` in any browser, or host the file anywhere static.
 - **Planned vs. filled** — every entry is either *planned* (still to come) or
   *filled* (settled). Swipe a row left to mark it paid (or a paid one back to
   planned); swipe right for Delete. A paid row carries a ✓ Paid badge
-  (Received, Moved) where the tick used to be. Both swipes, and a delete from
+  (Received, Transferred) where the tick used to be. Both swipes, and a delete from
   inside the entry, can be taken back with **Undo** in the message that
   follows, for about six seconds.
 - **Expected at the end of the period.** Under *In the account now*: what the
