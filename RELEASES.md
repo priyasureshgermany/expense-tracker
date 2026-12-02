@@ -8,6 +8,9 @@ icon beside it — a repair, something that was not there before, or something
 existing made better. Guessing that from the wording alone does not work: “a bar
 fixed along the bottom” is not a bug.
 
+## 5.0.1 — 2026-12-02
+- better: The save button names what it saves: Save expense, Save income or Save transfer, changing as you switch.
+
 ## 5.0.0 — 2026-12-02
 - better: Status follows the kind: Paid for an expense, Received for income, Transferred for a self transfer — in the entry sheet, the badge, the swipe and the message.
 

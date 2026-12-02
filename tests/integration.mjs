@@ -916,7 +916,7 @@ const tests = [
     assert.equal(r.back, true, "the editor's back arrow returns here");
   }},
 
-  { name: "status words follow the kind: Paid, Received, Transferred — in the sheet, the badge and the swipe", async run(pg){
+  { name: "status words follow the kind: Paid, Received, Transferred — sheet, save button, badge and swipe", async run(pg){
     const r = await pg.fn(async () => {
       const wait = ms => new Promise(r => setTimeout(r, ms));
       const $q = s => document.querySelector(s);
@@ -924,12 +924,16 @@ const tests = [
       const sheet = () => ({
         shown: !$q("#eStatusWrap").hidden,
         btns: [...document.querySelectorAll("#eStatus button")].filter(b => !b.hidden).map(b => b.textContent.trim()),
-        pressed: $q('#eStatus [aria-pressed="true"]') && $q('#eStatus [aria-pressed="true"]').textContent.trim() });
+        pressed: $q('#eStatus [aria-pressed="true"]') && $q('#eStatus [aria-pressed="true"]').textContent.trim(),
+        save: $q("#eSave").textContent.trim() });
       const out = {};
       openEntry(null, "expense"); await wait(300); out.expense = sheet();
       $q('#eType [data-v="income"]').click(); await wait(50); out.income = sheet();
       $q('#eType [data-v="transfer"]').click(); await wait(50); out.transfer = sheet();
       $q('#eType [data-v="expense"]').click(); await wait(50); out.back = sheet();
+      sheetClose(); await wait(200);
+      openEntry(state.txns.find(t => t.id === "t1")); await wait(300);
+      out.editSave = $q("#eSave").textContent.trim();
       sheetClose(); await wait(200);
       /* rows: a settled transfer's badge, a planned income's swipe */
       state.txns.push({ id:"p1", type:"income", amount:9900, category:"salary", status:"planned", date:"2026-10-12",
@@ -946,10 +950,11 @@ const tests = [
       __T.restore();
       return out;
     });
-    assert.deepEqual(r.expense,  { shown:true, btns:["Paid", "Planned"],     pressed:"Paid" });
-    assert.deepEqual(r.income,   { shown:true, btns:["Received", "Planned"], pressed:"Received" });
-    assert.deepEqual(r.transfer, { shown:true, btns:["Transferred"],          pressed:"Transferred" });
-    assert.deepEqual(r.back,     { shown:true, btns:["Paid", "Planned"],     pressed:"Paid" });
+    assert.deepEqual(r.expense,  { shown:true, btns:["Paid", "Planned"],     pressed:"Paid",        save:"Save expense" });
+    assert.deepEqual(r.income,   { shown:true, btns:["Received", "Planned"], pressed:"Received",    save:"Save income" });
+    assert.deepEqual(r.transfer, { shown:true, btns:["Transferred"],          pressed:"Transferred", save:"Save transfer" });
+    assert.deepEqual(r.back,     { shown:true, btns:["Paid", "Planned"],     pressed:"Paid",        save:"Save expense" });
+    assert.equal(r.editSave, "Save changes", "an edit keeps its own label");
     assert.equal(r.xferBadge, "Transferred");
     assert.equal(r.incomeSwipe, "Received");
   }},

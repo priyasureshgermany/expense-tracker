@@ -5670,6 +5670,7 @@ const APP_LANG = (() => {
 function LOC(){ return APP_LANG === "de" ? "de-DE" : "en-GB"; }
 
 const I18N_DE = {
+"Save income": "Einnahme speichern",
 "Transferred": "Umgebucht",
 "Marked as received": "Als erhalten markiert",
 "Marked as received · ": "Als erhalten markiert · ",
@@ -7839,7 +7840,7 @@ if (APP_LANG === "de"){
 
 /* Both lines are rewritten by tools/bump-version.mjs on every release —
    edit the scheme there, not here. */
-const APP_VERSION = "5.0.0";
+const APP_VERSION = "5.0.1";
 const APP_BUILT = "2026-12-02";
 
 const KEY = "panappai.v1";
@@ -12831,6 +12832,10 @@ $("#catName").addEventListener("keydown", e => { if (e.key === "Enter") addCateg
 function doneWord(type){
   return type === "transfer" ? "Transferred" : type === "income" ? "Received" : "Paid";
 }
+/** The save button for a new entry: Save expense, Save income, Save transfer. */
+function saveWord(type){
+  return type === "transfer" ? "Save transfer" : type === "income" ? "Save income" : "Save expense";
+}
 function syncEntryUI(){
   const xfer = draft.type === "transfer";
   /* What an entry is was settled when it was made: an expense does not become a
@@ -12850,6 +12855,8 @@ function syncEntryUI(){
     b.hidden = xfer && b.dataset.v === "planned";
   });
   $("#eStatus").style.gridTemplateColumns = xfer ? "1fr" : "";
+  /* a new entry's button names what it saves; an edit keeps "Save changes" */
+  if (!editing) $("#eSave").textContent = saveWord(draft.type);
   $("#amtWrap").className = "amtfield " + (xfer ? "" : (draft.type === "income" ? "in" : "out"));
   /* A transfer has no category: it is money you already had, moving. Its
      status is shown but not chosen — it either happened or isn't an entry yet. */
@@ -12892,7 +12899,7 @@ function openEntry(txn, type){
     $("#eNote").value = "";
     setDateVal("#eDate", view === periodOf(todayISO()) ? todayISO() : periodStart(view));
     $("#eDeleteWrap").style.display = "none";
-    $("#eSave").textContent = draft.type === "transfer" ? "Save transfer" : "Save entry";
+    $("#eSave").textContent = saveWord(draft.type);
     if (draft.type === "transfer" && !draft.fromAccount) draft.fromAccount = defaultAccountId();
   }
   syncEntryUI();
