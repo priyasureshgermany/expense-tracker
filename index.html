@@ -6476,7 +6476,7 @@ const I18N_DE = {
 "Fix": "Fehlerbehebung",
 "Flex": "Flexibel",
 "Open a dashboard panel": "Einen Bereich der Übersicht öffnen",
-"One panel is open at a time, so the dashboard fits on one screen. It opens with all of them closed.": "Es ist immer nur ein Bereich offen, damit die Übersicht auf einen Bildschirm passt. Beim Öffnen sind alle zu.",
+"One panel is open at a time, so the dashboard fits on one screen. It opens with Health open.": "Es ist immer nur ein Bereich offen, damit die Übersicht auf einen Bildschirm passt. Beim Öffnen ist Gesundheit offen.",
 "For things you spend on bit by bit — groceries, a buffer for odds and ends — set an amount for the period and watch it draw down as you spend.": "Für Dinge, für die du nach und nach ausgibst – Lebensmittel, ein Puffer für Kleinkram – lege einen Betrag für den Zeitraum fest und sieh zu, wie er beim Ausgeben schrumpft.",
 "For what this trip cost that the tiles do not name.": "Für das, was die Reise gekostet hat und die Kacheln nicht benennen.",
 "Forgot PIN?": "PIN vergessen?",
@@ -7186,7 +7186,7 @@ const I18N_DE = {
 "Tap the one you want.": "Tippe auf den gewünschten.",
 "Tap the pencil beside the account.": "Tippe auf den Stift neben dem Konto.",
 "Tap the period's name, or Today, to come back to now.": "Tippe auf den Namen des Zeitraums oder auf Heute, um zum Jetzt zurückzukehren.",
-"Under the totals, tap Money, Budget, No-spend, Health or Spending.": "Tippe unter den Summen auf Geld, Budget, Ohne Ausgaben, Gesundheit oder Ausgaben.",
+"Under the totals, tap Money, Budget, Health, No-spend or Spending.": "Tippe unter den Summen auf Geld, Budget, Gesundheit, Ohne Ausgaben oder Ausgaben.",
 "Tap the ✕ on the snapshot you want gone, and confirm.": "Tippe beim Stand, der weg soll, auf ✕ und bestätige.",
 "Tap € Euro to go back.": "Tippe auf € Euro, um zurückzugehen.",
 "Tap ₹ Rupee. Every amount is now shown in rupees, and new entries are typed in rupees.": "Tippe auf ₹ Rupie. Jeder Betrag wird jetzt in Rupien angezeigt, und neue Einträge werden in Rupien eingegeben.",
@@ -7840,7 +7840,7 @@ if (APP_LANG === "de"){
 
 /* Both lines are rewritten by tools/bump-version.mjs on every release —
    edit the scheme there, not here. */
-const APP_VERSION = "5.0.1";
+const APP_VERSION = "5.0.2";
 const APP_BUILT = "2026-12-02";
 
 const KEY = "panappai.v1";
@@ -11272,16 +11272,17 @@ const DASH_PANELS = [
   { key:"budget",  label:"Budget",   title:"Budget",
     find:() => !$("#budgetCard").hidden ? $("#budgetCard") : (!$("#budgetEmpty").hidden ? $("#budgetEmpty") : null),
     also:() => [$("#budgetCard"), $("#budgetEmpty")] },
-  { key:"nospend", label:"No-spend", title:"No-spend days",
-    find:() => !$("#noSpendCard").hidden ? $("#noSpendCard") : null },
   { key:"health",  label:"Health",   title:"Period health",
     find:() => $("#viewDash .monthstrip-wrap") },
+  { key:"nospend", label:"No-spend", title:"No-spend days",
+    find:() => !$("#noSpendCard").hidden ? $("#noSpendCard") : null },
   { key:"spend",   label:"Spending", title:"Where the money goes",
     find:() => $("#breakdown .card") }
 ];
-/* Closed every time the app opens: the point is a dashboard that fits on one
-   screen. Kept across render(), which runs on every edit. */
-let dashOpen = null;
+/* Health is open every time the app opens — the period at a glance — and the
+   rest stay closed so the dashboard fits on one screen. Kept across render(),
+   which runs on every edit. */
+let dashOpen = "health";
 let dashSeq = 0;
 function renderDashBar(){
   const bar = $("#dashBar");
@@ -20465,9 +20466,9 @@ const ASK_TOPICS = [
       []) },
   { g:"howto", q:"Open a dashboard panel", words:["fold", "collapse", "hide a panel", "expand a panel", "fold panel", "open a panel", "coloured bar", "chips"],
     build:howTo("Open a dashboard panel", "Tap its chip in the coloured bar", [
-      "Under the totals, tap Money, Budget, No-spend, Health or Spending.",
+      "Under the totals, tap Money, Budget, Health, No-spend or Spending.",
       "Tap the chip again, or the panel's title, to close it."],
-      ["One panel is open at a time, so the dashboard fits on one screen. It opens with all of them closed."],
+      ["One panel is open at a time, so the dashboard fits on one screen. It opens with Health open."],
       []) },
   { g:"howto", q:"Hide the helper or the +", words:["hide the bubble", "hide the helper", "hide the plus", "tuck", "arrow at the edge", "bring back the plus"],
     build:howTo("Hide the helper or the +", "Swipe it off its edge", [
