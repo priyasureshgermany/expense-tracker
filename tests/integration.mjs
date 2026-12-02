@@ -916,6 +916,32 @@ const tests = [
     assert.equal(r.back, true, "the editor's back arrow returns here");
   }},
 
+  { name: "dashboard: Health is the middle chip and opens with the app", async run(pg){
+    const r = await pg.fn(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      const $q = s => document.querySelector(s);
+      __T.useBook();
+      view = periodOf("2026-10-14"); render(); await wait(50);
+      const chips = () => [...document.querySelectorAll("#dashBar .dchip")];
+      const out = {
+        initial: dashOpen,
+        keys: chips().map(c => c.dataset.k),
+        open: chips().filter(c => c.getAttribute("aria-expanded") === "true").map(c => c.dataset.k),
+        shown: $q("#viewDash .monthstrip-wrap").classList.contains("dash-on")
+      };
+      dashToggle("health"); await wait(30);
+      out.closed = !$q('#dashBar .dchip[data-k="health"]').getAttribute("aria-expanded").includes("true");
+      dashToggle("health"); await wait(30);
+      __T.restore();
+      return out;
+    });
+    assert.equal(r.initial, "health", "Health is the panel open on load");
+    assert.equal(r.keys[Math.floor(r.keys.length / 2)], "health", "Health sits in the middle: " + r.keys.join(","));
+    assert.deepEqual(r.open, ["health"]);
+    assert.ok(r.shown, "its panel is shown");
+    assert.ok(r.closed, "and it still closes with a tap");
+  }},
+
   { name: "status words follow the kind: Paid, Received, Transferred — sheet, save button, badge and swipe", async run(pg){
     const r = await pg.fn(async () => {
       const wait = ms => new Promise(r => setTimeout(r, ms));
