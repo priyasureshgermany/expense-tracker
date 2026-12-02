@@ -8,6 +8,9 @@ icon beside it — a repair, something that was not there before, or something
 existing made better. Guessing that from the wording alone does not work: “a bar
 fixed along the bottom” is not a bug.
 
+## 5.0.3 — 2026-12-02
+- better: No-spend and Spending always show, so Health stays the middle chip
+
 ## 5.0.2 — 2026-12-02
 - better: Health sits in the middle of the dashboard chips and opens with the app
 

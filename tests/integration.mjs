@@ -916,14 +916,20 @@ const tests = [
     assert.equal(r.back, true, "the editor's back arrow returns here");
   }},
 
-  { name: "dashboard: Health is the middle chip and opens with the app", async run(pg){
+  { name: "dashboard: Health is the middle of five chips in every period and opens with the app", async run(pg){
     const r = await pg.fn(async () => {
       const wait = ms => new Promise(r => setTimeout(r, ms));
       const $q = s => document.querySelector(s);
       __T.useBook();
       view = periodOf("2026-10-14"); render(); await wait(50);
       const chips = () => [...document.querySelectorAll("#dashBar .dchip")];
+      /* a period still to come keeps all five chips, Health in the middle */
+      view = periodOf(addDays(todayISO(), 62)); render(); await wait(50);
+      const future = { keys: chips().map(c => c.dataset.k), note: $q("#nsNote").textContent,
+                       count: $q("#nsCount").textContent, spendEmpty: $q("#breakdown .card .bc-foot") && $q("#breakdown .card .bc-foot").textContent, allToCome: $q("#nsDays .ns-d") && !$q("#nsDays .ns-d:not(.future)") };
+      view = periodOf("2026-10-14"); render(); await wait(50);
       const out = {
+        future,
         initial: dashOpen,
         keys: chips().map(c => c.dataset.k),
         open: chips().filter(c => c.getAttribute("aria-expanded") === "true").map(c => c.dataset.k),
@@ -935,8 +941,13 @@ const tests = [
       __T.restore();
       return out;
     });
+    assert.deepEqual(r.future.keys, ["flow", "budget", "health", "nospend", "spend"], "a future period keeps five chips");
+    assert.equal(r.future.note, "Not started yet");
+    assert.equal(r.future.count, "0");
+    assert.equal(r.future.spendEmpty, "Nothing spent in this period.");
+    assert.ok(r.future.allToCome, "every dot of a future period is still to come");
     assert.equal(r.initial, "health", "Health is the panel open on load");
-    assert.equal(r.keys[Math.floor(r.keys.length / 2)], "health", "Health sits in the middle: " + r.keys.join(","));
+    assert.deepEqual(r.keys, ["flow", "budget", "health", "nospend", "spend"], "five chips, Health in the middle");
     assert.deepEqual(r.open, ["health"]);
     assert.ok(r.shown, "its panel is shown");
     assert.ok(r.closed, "and it still closes with a tap");
