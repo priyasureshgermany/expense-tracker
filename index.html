@@ -4018,7 +4018,7 @@ html.locked #lockScreen::before{
       <button class="eb-b" id="budgetStart">Set budgets</button>
     </div>
 
-    <section class="budgetcard nscard" id="noSpendCard" hidden>
+    <section class="budgetcard nscard" id="noSpendCard">
       <div class="bc-head">
         <div class="bc-t">No-spend days</div>
         <div class="bc-n" id="nsNote"></div>
@@ -5670,6 +5670,8 @@ const APP_LANG = (() => {
 function LOC(){ return APP_LANG === "de" ? "de-DE" : "en-GB"; }
 
 const I18N_DE = {
+"Nothing spent in this period.": "In diesem Zeitraum nichts ausgegeben.",
+"Not started yet": "Noch nicht begonnen",
 "Save income": "Einnahme speichern",
 "Transferred": "Umgebucht",
 "Marked as received": "Als erhalten markiert",
@@ -7840,7 +7842,7 @@ if (APP_LANG === "de"){
 
 /* Both lines are rewritten by tools/bump-version.mjs on every release —
    edit the scheme there, not here. */
-const APP_VERSION = "5.0.2";
+const APP_VERSION = "5.0.3";
 const APP_BUILT = "2026-12-02";
 
 const KEY = "panappai.v1";
@@ -11275,7 +11277,7 @@ const DASH_PANELS = [
   { key:"health",  label:"Health",   title:"Period health",
     find:() => $("#viewDash .monthstrip-wrap") },
   { key:"nospend", label:"No-spend", title:"No-spend days",
-    find:() => !$("#noSpendCard").hidden ? $("#noSpendCard") : null },
+    find:() => $("#noSpendCard") },
   { key:"spend",   label:"Spending", title:"Where the money goes",
     find:() => $("#breakdown .card") }
 ];
@@ -11368,9 +11370,9 @@ function renderNoSpend(){
   if (!card) return;
   const today = todayISO();
   const r = noSpendDays(view, today);
-  /* a period still to come has nothing to count */
-  card.hidden = !r.elapsed;
-  if (!r.elapsed) return;
+  /* always shown, so the dashboard keeps its five chips and Health its middle
+     place; a period still to come has its dots all to come and nothing counted */
+  card.hidden = false;
   const goal = nsGoal();
   const current = view === periodOf(today);
   $("#nsCount").textContent = r.free;
@@ -11379,7 +11381,7 @@ function renderNoSpend(){
   /* a finished period has no run "now", only its best one */
   $("#nsStreak").textContent = current ? r.streak : r.best;
   $("#nsStreakL").textContent = current ? "Day streak" : "Best streak";
-  $("#nsNote").textContent = r.free >= goal ? "Goal reached" : "";
+  $("#nsNote").textContent = !r.elapsed ? "Not started yet" : r.free >= goal ? "Goal reached" : "";
   const host = $("#nsDays");
   host.textContent = "";
   r.days.forEach(d => {
@@ -12207,7 +12209,18 @@ function renderBreakdown(all, dark){
   const host = $("#breakdown");
   host.innerHTML = "";
   const spend = all.filter(t => t.type === "expense");
-  if (spend.length < 2) return;
+  /* always drawn, so the dashboard keeps its five chips and Health its middle
+     place; a period with no spending says so */
+  if (!spend.length){
+    const card = el("div", "card");
+    const head = el("div", "bd-head");
+    head.appendChild(el("h3", null, "Where the money goes"));
+    card.appendChild(head);
+    card.appendChild(el("div", "bc-foot", "Nothing spent in this period."));
+    makeFoldable(card, "spend", card.querySelector("h3"), PANEL_ICON.spend);
+    host.appendChild(card);
+    return;
+  }
 
   const by = new Map();
   let total = 0;
