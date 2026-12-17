@@ -500,40 +500,14 @@ button.tile:hover .tile-go{color:var(--accent)}
   background:var(--surface);border-radius:var(--r-lg);border:1px solid var(--line);
 }
 .budgetcard[hidden]{display:none}
-/* Latest entries: as tall as the room left under the chips, so the first
-   screen ends at the command line with no band of nothing above or below it */
-.latestcard{
-  margin:12px 14px 0;padding:6px 0 0;box-sizing:border-box;overflow:hidden;
-  background:var(--surface);border-radius:var(--r-lg);border:1px solid var(--line);
-  display:flex;flex-direction:column;
-}
-.latestcard[hidden]{display:none}
-.lt-head{display:flex;align-items:center;justify-content:space-between;padding:0 14px 2px;flex:none;min-height:24px}
-.lt-head b{font-size:12.5px;font-weight:600;color:var(--ink)}
-.lt-all{font-size:12.5px;font-weight:600;color:var(--accent);padding:3px 0 3px 10px}
-.lt-rows{flex:1;min-height:0;overflow:hidden;border-top:1px solid var(--line)}
-.lt-row{
-  display:flex;align-items:center;gap:10px;width:100%;height:38px;padding:0 14px;box-sizing:border-box;
-  text-align:left;border-bottom:1px solid var(--line);font-size:13.5px;color:var(--ink);
-}
-.lt-row:last-child{border-bottom:0}
-.lt-row:active{background:var(--surface-2)}
-.lt-ic{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;flex:none}
-.lt-n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
-.lt-d{flex:none;font-size:11.5px;color:var(--ink-3)}
-.lt-a{flex:none;font-weight:600;font-variant-numeric:tabular-nums;min-width:64px;text-align:right}
-.lt-a.in{color:var(--pos)}
-.lt-a.out{color:var(--neg)}
-.lt-a.xf{color:var(--accent)}
-.lt-row.planned .lt-n{color:var(--ink-2)}
-.lt-none{padding:11px 14px;font-size:13px;color:var(--ink-3)}
-.latestcard.slim{padding:0}
-.latestcard.slim .lt-head{display:none}
-.latestcard.slim .lt-rows{border-top:0}
-/* what is left when there is no room even for one entry goes into the gaps */
-#viewDash .statement{margin-top:calc(12px + var(--dash-spread, 0px))}
-#viewDash .dashbar{margin-top:calc(12px + var(--dash-spread, 0px))}
-#viewDash .latestcard{margin-top:calc(12px + var(--dash-spread, 0px))}
+/* The room left under the chips on a short dashboard is shared out, so the
+   first screen still ends at the command line: a little into the gaps (8px at
+   most, or it looks loose), up to 20px into the chips, and the rest into the
+   two cards above, as padding top and bottom. */
+#viewDash .balcard{margin-top:calc(12px + var(--dash-gap, 0px));padding-top:calc(13px + var(--dash-pad, 0px));padding-bottom:calc(14px + var(--dash-pad, 0px))}
+#viewDash .statement{margin-top:calc(12px + var(--dash-gap, 0px));padding-top:calc(14px + var(--dash-pad, 0px));padding-bottom:calc(14px + var(--dash-pad, 0px))}
+#viewDash .dashbar{margin-top:calc(12px + var(--dash-gap, 0px))}
+#viewDash .dchip{padding-top:calc(9px + var(--dash-chip, 0px) / 2);padding-bottom:calc(8px + var(--dash-chip, 0px) / 2)}
 .bc-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:11px}
 .bc-t{font-size:12.5px;font-weight:600;color:var(--ink)}
 /* An action of the panel rather than a word tucked in its corner — and one
@@ -4178,15 +4152,6 @@ html.locked #lockScreen::before{
       <button class="db-b" id="installBtn">Install app</button>
     </div>
 
-    <!-- fills whatever is left of the first screen, down to the command line;
-         sized and filled by dashFill, hidden when there is no room for it -->
-    <section class="latestcard" id="dashLatest" hidden aria-labelledby="ltTitle">
-      <div class="lt-head">
-        <b id="ltTitle">Latest entries</b>
-        <button class="lt-all" id="ltAll" type="button">All ›</button>
-      </div>
-      <div class="lt-rows" id="ltRows"></div>
-    </section>
   </div>
 
   <div id="viewEntries" hidden>
@@ -6338,9 +6303,6 @@ const I18N_DE = {
 "Name an account to use it instead of the first one. “go” and a place takes you there: go calculator, open reports, show health. Anything else is answered as a question, e.g. salary for Aug.": "Nenne ein Konto, um es statt des ersten zu nutzen. „geh“ und ein Ort bringt dich hin: geh rechner, öffne berichte, zeig gesundheit. Alles andere wird als Frage beantwortet, z. B. Gehalt für Aug.",
 "Helper": "Helfer",
 "Edit it": "Bearbeiten",
-"Latest entries": "Letzte Einträge",
-"All ›": "Alle ›",
-"Nothing yet this period — add one in the line below.": "Noch nichts in diesem Zeitraum – füge unten in der Zeile etwas hinzu.",
 "Add another": "Noch einen hinzufügen",
 "Go to": "Gehe zu",
 "Transactions": "Buchungen",
@@ -8030,7 +7992,7 @@ if (APP_LANG === "de"){
 
 /* Both lines are rewritten by tools/bump-version.mjs on every release —
    edit the scheme there, not here. */
-const APP_VERSION = "5.1.4";
+const APP_VERSION = "5.1.5";
 const APP_BUILT = "2026-12-17";
 
 const KEY = "panappai.v1";
@@ -11511,112 +11473,80 @@ function renderDashBar(){
    it. With too little room for even one entry, the few pixels go into the
    gaps between the cards instead. A page longer than the screen is left as it
    is, and so is every other view. The bar itself never moves. */
-const LT_MIN = 86;           /* its 12px margin, the head and one 38px row */
-const LT_SLIM = 52;          /* its margin and one row, without the head */
-function dashFill(){
-  const root = document.documentElement;
-  const dash = $("#viewDash"), dock = $("#cmdDock"), card = $("#dashLatest");
-  if (!dash || !card) return;
-  root.style.setProperty("--dock-lift", "0px");
-  const want = !dash.hidden && dock && !dock.hidden && !root.classList.contains("dash-panel-open");
-  /* measured without itself and without the spread, in page terms, so where
-     the page is scrolled to makes no difference */
-  card.hidden = true;
-  root.style.setProperty("--dash-spread", "0px");
-  if (!want) return;
+/* The first screen of the dashboard ends at the command line. On a short
+   dashboard the room left under the chips is shared out between the gaps of
+   the cards above, so there is no band of nothing above the line or below
+   it; a page longer than the screen is left as it is.
+   Steady by design: the height it fits to is the screen's smallest (with the
+   browser's bars showing), so the bars sliding in and out as the page moves
+   cannot start it again, and nothing is written unless it changes. A phone's
+   bars react to the page's height, and the page's height reacted to the bars:
+   that loop is what made the dashboard flicker. */
+let dashState = "";
+function dashScreenH(){
   if (!dashFill.probe){
     dashFill.probe = el("div");
-    dashFill.probe.style.cssText = "position:fixed;left:0;top:0;width:0;visibility:hidden;pointer-events:none;height:env(safe-area-inset-bottom)";
+    dashFill.probe.style.cssText = "position:fixed;left:0;top:0;width:0;visibility:hidden;pointer-events:none;" +
+      "height:100vh;height:100svh;padding-bottom:env(safe-area-inset-bottom);box-sizing:content-box";
     document.body.appendChild(dashFill.probe);
   }
-  const barTop = innerHeight - (80 + dashFill.probe.offsetHeight) - 56;   /* the bar is 56 tall */
-  const end = dash.getBoundingClientRect().bottom + (scrollY || 0);
-  /* 14 above the bar: the page's own foot room is 150, the bar and its offset 136 */
-  const free = Math.floor(barTop - end - 14);
-  if (free <= 0) return;
-  if (free < LT_SLIM){
-    root.style.setProperty("--dash-spread", Math.floor(free / 3) + "px");
-    return;
-  }
-  /* room for a row but not its heading: the one row on its own */
-  card.classList.toggle("slim", free < LT_MIN);
-  card.style.height = (free - 12) + "px";            /* 12: its own top margin */
-  card.hidden = false;
-  ltFill();
-  if (!$("#ltRows > *")){                            /* not even one fitted */
-    card.hidden = true;
-    root.style.setProperty("--dash-spread", Math.floor(free / 3) + "px");
-    return;
-  }
-  /* the card ends on its last whole row; what that leaves goes into the gaps */
-  const used = Math.ceil($("#ltRows").scrollHeight ? $("#ltRows").getBoundingClientRect().top - card.getBoundingClientRect().top + ltUsed() : 0);
-  if (used && used < free - 12){
-    const rest = free - 12 - used;
-    if (rest < 6) return;
-    if ($("#ltRows .lt-none")) return;               /* the empty note keeps the card as sized */
-    card.style.height = used + "px";
-    root.style.setProperty("--dash-spread", Math.floor(rest / 3) + "px");
-  }
+  const p = dashFill.probe;
+  const safe = parseFloat(getComputedStyle(p).paddingBottom) || 0;
+  return { h: Math.min(p.offsetHeight, innerHeight), safe };
 }
-function ltUsed(){
-  const rows = $$("#ltRows > *");
-  if (!rows.length) return 0;
-  const last = rows[rows.length - 1];
-  return last.offsetTop + last.offsetHeight - $("#ltRows").offsetTop + 1;
-}
-/* this period's entries up to today, newest first, as many as the card holds */
-function ltFill(){
-  const host = $("#ltRows");
-  host.innerHTML = "";
-  const today = todayISO();
-  const list = state.txns
-    .map((t, i) => [t, i])
-    .filter(([t]) => periodOf(t.date) === view && t.date <= today)
-    .sort((a, b) => (b[0].date > a[0].date ? 1 : b[0].date < a[0].date ? -1 : b[1] - a[1]))
-    .slice(0, 12)
-    .map(([t]) => t);
-  if (!list.length){
-    host.appendChild(el("div", "lt-none", T("Nothing yet this period — add one in the line below.")));
-    return;
+function dashFill(){
+  const root = document.documentElement;
+  const dash = $("#viewDash"), dock = $("#cmdDock");
+  if (!dash) return;
+  const want = !dash.hidden && dock && !dock.hidden && !root.classList.contains("dash-panel-open");
+  const vis = q => { const e = $(q); return !!(e && e.offsetHeight); };
+  const bal = vis("#balCard"), stm = vis("#viewDash .statement"), bar = vis("#dashBar");
+  const nGap = bal + stm + bar, nPad = 2 * (bal + stm);
+  const read = k => parseFloat(root.style.getPropertyValue(k)) || 0;
+  const cur = { gap: read("--dash-gap"), pad: read("--dash-pad"), chip: read("--dash-chip") };
+  let next = { gap:0, pad:0, chip:0 };
+  if (want){
+    const { h, safe } = dashScreenH();
+    const barTop = h - (80 + safe) - 56;               /* the bar is 56 tall, 80 up */
+    const kids = [...dash.children].filter(e => e.offsetHeight);
+    const last = kids[kids.length - 1];
+    if (last){
+      /* where the content would end with nothing shared out, in page terms */
+      const added = nGap * cur.gap + nPad * cur.pad + (bar ? cur.chip : 0);
+      const end = last.getBoundingClientRect().bottom + (scrollY || 0) - added;
+      /* 14 above the bar: the page's own foot room is 150, the bar and its offset 136 */
+      let free = Math.floor(barTop - end - 14);
+      if (free > 0){
+        /* every gap the same, the one above the line included, up to 8px more */
+        next.gap = Math.min(8, Math.floor((free + 2) / (nGap + 1)));
+        free -= (nGap + 1) * next.gap;
+        if (free > 0 && bar){ next.chip = Math.min(20, Math.floor(free / 3)); free -= next.chip; }
+        if (free > 0 && nPad){ next.pad = Math.floor(free / nPad); }
+      }
+    }
   }
-  const dark = isDark();
-  for (const t of list){
-    const r = ltRow(t, dark);
-    host.appendChild(r);
-    /* a row that does not fit whole is not shown at all */
-    if (r.offsetTop - host.offsetTop + r.offsetHeight > host.clientHeight){ host.removeChild(r); break; }
-  }
-}
-/* one line each: the category's mark, what it was, the day, the amount */
-function ltRow(t, dark){
-  const xfer = isTransfer(t);
-  const c = xfer ? { id:"transfer", n:"Self transfer", h:200 } : catOf(t.category);
-  const b = el("button", "lt-row" + (t.status === "planned" ? " planned" : ""));
-  b.type = "button";
-  const ic = el("span", "lt-ic");
-  ic.innerHTML = xfer
-    ? '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 6h18"/><path d="M7 22l-4-4 4-4"/><path d="M21 18H3"/></svg>'
-    : iconSvg(c.id, 15);
-  ic.style.background = tint(c, dark);
-  ic.style.color = tintInk(c, dark);
-  b.appendChild(ic);
-  b.appendChild(el("span", "lt-n", t.note || (xfer ? accountName(t.fromAccount) + " → " + accountName(t.account) : T(c.n))));
-  b.appendChild(el("span", "lt-d", t.date === todayISO() ? T("Today") : prettyDate(t.date)));
-  const amt = el("span", "lt-a " + (xfer ? "xf" : t.type === "income" ? "in" : "out"),
-    (xfer ? "" : t.type === "income" ? "+" : "−") + fmt(t.amount, t.category));
-  b.appendChild(amt);
-  b.setAttribute("aria-label", "Edit " + (t.note || c.n));
-  b.addEventListener("click", () => openEntry(t));
-  return b;
+  /* a pixel either way is rounding, not a change: leave it, so two near
+     answers can never take turns */
+  const total = o => nGap * o.gap + nPad * o.pad + (bar ? o.chip : 0);
+  const near = Math.abs(total(next) - total(cur)) <= 2 && (total(next) === 0) === (total(cur) === 0);
+  const key = JSON.stringify(next);
+  if (key === dashState || (dashState !== "" && near)) return;   /* nothing changed: touch nothing */
+  dashState = key;
+  root.style.setProperty("--dock-lift", "0px");
+  root.style.setProperty("--dash-gap", next.gap + "px");
+  root.style.setProperty("--dash-pad", next.pad + "px");
+  root.style.setProperty("--dash-chip", next.chip + "px");
 }
 function dockLift(){ dashFill(); }
-$("#ltAll").addEventListener("click", () => navTab("entries"));
-addEventListener("resize", dashFill, { passive:true });
+/* a turn of the phone or a new window size, not the bars sliding: only a
+   change of width counts */
+let ltW = innerWidth;
+addEventListener("resize", () => { if (innerWidth !== ltW){ ltW = innerWidth; dashState = ""; dashFill(); } }, { passive:true });
 if (window.ResizeObserver){
-  /* the page's own content changing size, not the card resizing itself */
+  /* the content changing size: a banner, a chart, a panel */
   let busy = false;
-  new ResizeObserver(() => { if (busy) return; busy = true; requestAnimationFrame(() => { dashFill(); busy = false; }); })
-    .observe($("#viewDash"));
+  const ro = new ResizeObserver(() => { if (busy) return; busy = true; requestAnimationFrame(() => { busy = false; dashFill(); }); });
+  [...$("#viewDash").children].forEach(c => ro.observe(c));
 }
 /** Opens one panel under the bar, or closes it if it is the one open. */
 function dashToggle(key){

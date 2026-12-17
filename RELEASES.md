@@ -8,6 +8,10 @@ icon beside it — a repair, something that was not there before, or something
 existing made better. Guessing that from the wording alone does not work: “a bar
 fixed along the bottom” is not a bug.
 
+## 5.1.5 — 2026-12-17
+- fix: Dashboard no longer flickers on phones: the browser's bars sliding in and out no longer make the layout redo itself over and over
+- better: Latest entries is gone from the dashboard; on a short dashboard the room left goes into the cards, the chips and a little into the gaps, so the first screen still ends at the command line
+
 ## 5.1.4 — 2026-12-17
 - better: The full helper is called Ask me anything
 - fix: Dashboard: the first screen ends at the command line however you have been using it — Latest entries fills the room under the chips with as many of this period's entries as fit, so there is no empty band above the line or below it

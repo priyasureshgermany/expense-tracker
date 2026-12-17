@@ -693,48 +693,46 @@ const tests = [
       added:1, cat:"groceries_de", saidSo:"Expense saved", stillOpen:true, undone:0, answered:true, went:"calc", closed:true });
   }},
 
-  { name: "dashboard: the first screen ends at the command line — Latest entries fills the room, a panel hides both", async run(pg){
+  { name: "dashboard: the first screen ends at the command line — the room left goes to the gaps, chips and cards, a panel hides the line", async run(pg){
     const r = await pg.fn(async () => {
       const wait = ms => new Promise(r => setTimeout(r, ms));
       const $q = s => document.querySelector(s);
       __T.useBook();
       setPanel("dash");
       if (dashOpen) dashToggle(dashOpen);
-      $$("#viewDash .demobar").forEach(b => { b.hidden = true; });
-      dashFill(); await wait(30);
-      /* taller than the screen, with the balance line on: no card, the page just scrolls */
-      const tall = { card: $q("#dashLatest").hidden, scrolls: document.scrollingElement.scrollHeight > innerHeight };
       const hadLine = state.balLine;
-      state.balLine = false; render();
-      $$("#viewDash .demobar").forEach(b => { b.hidden = true; });
-      dashFill(); await wait(30);
+      const shorten = () => { $$("#viewDash .demobar").forEach(b => { b.hidden = true; }); dashState = ""; dashFill(); };
+      shorten(); await wait(30);
+      const v = k => parseFloat(document.documentElement.style.getPropertyValue(k)) || 0;
+      /* how much is shared out in all: gaps, padding and the chips' height */
+      const spreadOf = () => v("--dash-gap") + v("--dash-pad") + v("--dash-chip");
+      /* taller than the screen, with the balance line on: nothing shared out, the page scrolls */
+      const tall = { spread: spreadOf(), scrolls: document.scrollingElement.scrollHeight > innerHeight };
+      state.balLine = false; render(); shorten(); await wait(30);
       const last = () => [...document.querySelectorAll("#viewDash > *")].filter(e => e.offsetHeight).pop();
       const gap = () => Math.round($q("#cmdDock").getBoundingClientRect().top - last().getBoundingClientRect().bottom);
-      const out = { gap: gap(), scrolls: document.scrollingElement.scrollHeight > innerHeight,
-                    rows: $q("#dashLatest").hidden ? 0 : $q("#ltRows").children.length };
-      /* the rows are this period's newest, up to today */
-      const shown = [...$q("#ltRows").querySelectorAll(".lt-n")].map(n => n.textContent);
-      /* newest day first; on the same day, the one added last */
-      const want = state.txns.map((t, i) => [t, i]).filter(([t]) => periodOf(t.date) === view && t.date <= todayISO())
-        .sort((a, b) => a[0].date < b[0].date ? 1 : a[0].date > b[0].date ? -1 : b[1] - a[1])
-        .slice(0, shown.length).map(([t]) => t.note || (isTransfer(t) ? accountName(t.fromAccount) + " → " + accountName(t.account) : T(catOf(t.category).n)));
-      out.newest = JSON.stringify(shown) === JSON.stringify(want);
-      dashToggle("health"); await wait(30);
-      out.panelHides = $q("#dashLatest").hidden && getComputedStyle($q("#cmdDock")).display === "none";
-      dashToggle("health"); await wait(30);
-      out.back = gap();
+      const sp = spreadOf();
+      const out = { spread: sp, gapOk: Math.abs(gap() - (12 + v("--dash-gap"))) <= 5,   /* the same as the gaps between the cards */
+                    scrolls: document.scrollingElement.scrollHeight > innerHeight,
+                    noCard: !$q("#dashLatest") };
+      dashToggle("health"); await wait(400);
+      out.panelHides = getComputedStyle($q("#cmdDock")).display === "none" && spreadOf() === 0;
+      dashToggle("health"); await wait(400);     /* the panel's smooth scroll settles first */
+      /* the spacing is back, and the dashboard again ends just above the line */
+      out.back = spreadOf() > 0 && Math.abs(gap() - (12 + v("--dash-gap"))) <= 5 && document.scrollingElement.scrollHeight <= innerHeight;
+      out.loose = v("--dash-gap") <= 8;
       out.tall = tall;
       state.balLine = hadLine; render();
       __T.restore();
       return out;
     });
-    assert.ok(r.gap >= 10 && r.gap <= 18, "ends just above the line, gap " + r.gap);
-    assert.equal(r.scrolls, false, "and the first screen does not scroll");
-    assert.ok(r.rows >= 1, "with at least one entry");
-    assert.ok(r.newest, "the newest ones");
-    assert.ok(r.panelHides, "a panel hides the card and the line");
-    assert.ok(r.back >= 10 && r.back <= 18, "closing it puts both back, gap " + r.back);
-    assert.deepEqual(r.tall, { card:true, scrolls:true }, "a long page gets no card");
+    assert.ok(r.spread > 0, "a short dashboard shares out its room");
+    assert.ok(r.gapOk, "and ends just above the line");
+    assert.equal(r.scrolls, false, "without scrolling");
+    assert.ok(r.noCard, "and no Latest entries card");
+    assert.ok(r.panelHides, "a panel hides the line and takes the spacing back");
+    assert.equal(r.back, true, "closing it puts both back");
+    assert.deepEqual(r.tall, { spread:0, scrolls:true }, "a long page is left as it is");
   }},
 
   { name: "undo: a swiped delete comes back where it was, a swiped payment goes back to planned", async run(pg){
