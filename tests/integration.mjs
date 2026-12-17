@@ -693,6 +693,50 @@ const tests = [
       added:1, cat:"groceries_de", saidSo:"Expense saved", stillOpen:true, undone:0, answered:true, went:"calc", closed:true });
   }},
 
+  { name: "dashboard: the first screen ends at the command line — Latest entries fills the room, a panel hides both", async run(pg){
+    const r = await pg.fn(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      const $q = s => document.querySelector(s);
+      __T.useBook();
+      setPanel("dash");
+      if (dashOpen) dashToggle(dashOpen);
+      $$("#viewDash .demobar").forEach(b => { b.hidden = true; });
+      dashFill(); await wait(30);
+      /* taller than the screen, with the balance line on: no card, the page just scrolls */
+      const tall = { card: $q("#dashLatest").hidden, scrolls: document.scrollingElement.scrollHeight > innerHeight };
+      const hadLine = state.balLine;
+      state.balLine = false; render();
+      $$("#viewDash .demobar").forEach(b => { b.hidden = true; });
+      dashFill(); await wait(30);
+      const last = () => [...document.querySelectorAll("#viewDash > *")].filter(e => e.offsetHeight).pop();
+      const gap = () => Math.round($q("#cmdDock").getBoundingClientRect().top - last().getBoundingClientRect().bottom);
+      const out = { gap: gap(), scrolls: document.scrollingElement.scrollHeight > innerHeight,
+                    rows: $q("#dashLatest").hidden ? 0 : $q("#ltRows").children.length };
+      /* the rows are this period's newest, up to today */
+      const shown = [...$q("#ltRows").querySelectorAll(".lt-n")].map(n => n.textContent);
+      /* newest day first; on the same day, the one added last */
+      const want = state.txns.map((t, i) => [t, i]).filter(([t]) => periodOf(t.date) === view && t.date <= todayISO())
+        .sort((a, b) => a[0].date < b[0].date ? 1 : a[0].date > b[0].date ? -1 : b[1] - a[1])
+        .slice(0, shown.length).map(([t]) => t.note || (isTransfer(t) ? accountName(t.fromAccount) + " → " + accountName(t.account) : T(catOf(t.category).n)));
+      out.newest = JSON.stringify(shown) === JSON.stringify(want);
+      dashToggle("health"); await wait(30);
+      out.panelHides = $q("#dashLatest").hidden && getComputedStyle($q("#cmdDock")).display === "none";
+      dashToggle("health"); await wait(30);
+      out.back = gap();
+      out.tall = tall;
+      state.balLine = hadLine; render();
+      __T.restore();
+      return out;
+    });
+    assert.ok(r.gap >= 10 && r.gap <= 18, "ends just above the line, gap " + r.gap);
+    assert.equal(r.scrolls, false, "and the first screen does not scroll");
+    assert.ok(r.rows >= 1, "with at least one entry");
+    assert.ok(r.newest, "the newest ones");
+    assert.ok(r.panelHides, "a panel hides the card and the line");
+    assert.ok(r.back >= 10 && r.back <= 18, "closing it puts both back, gap " + r.back);
+    assert.deepEqual(r.tall, { card:true, scrolls:true }, "a long page gets no card");
+  }},
+
   { name: "undo: a swiped delete comes back where it was, a swiped payment goes back to planned", async run(pg){
     const r = await pg.fn(async () => {
       const wait = ms => new Promise(r => setTimeout(r, ms));

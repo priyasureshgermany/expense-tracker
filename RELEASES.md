@@ -8,6 +8,11 @@ icon beside it — a repair, something that was not there before, or something
 existing made better. Guessing that from the wording alone does not work: “a bar
 fixed along the bottom” is not a bug.
 
+## 5.1.4 — 2026-12-17
+- better: The full helper is called Ask me anything
+- fix: Dashboard: the first screen ends at the command line however you have been using it — Latest entries fills the room under the chips with as many of this period's entries as fit, so there is no empty band above the line or below it
+- fix: Expenses paid so far stays on one line when amounts are showing
+
 ## 5.1.3 — 2026-12-17
 - fix: Dashboard: with the example card gone or every panel closed, the command line and the + sit just under the chips instead of leaving an empty band above them
 - better: Opening a dashboard panel hides the command line, so the panel has the screen to itself; closing it brings the line back
