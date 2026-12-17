@@ -8,6 +8,14 @@ icon beside it — a repair, something that was not there before, or something
 existing made better. Guessing that from the wording alone does not work: “a bar
 fixed along the bottom” is not a bug.
 
+## 5.1.3 — 2026-12-17
+- fix: Dashboard: with the example card gone or every panel closed, the command line and the + sit just under the chips instead of leaving an empty band above them
+- better: Opening a dashboard panel hides the command line, so the panel has the screen to itself; closing it brings the line back
+- better: The command line's help popup has a close button, and slides down or closes with a tap outside it
+- new: Open the full helper: a whole screen with the same command line at the foot, mic included — ask, add an expense, income or transfer, or go anywhere from it
+- new: Go places by typing or saying them: go calculator, open reports, show health, settings accounts, add expense — on the dashboard and in the helper
+- better: Shops remember their category: Lidl, Aldi, Netto, Kaufland and Celik Center go under Groceries — German; Jaffna, Spiceland and Indian shops under Groceries — Indian; and a shop you file your own way twice is filed that way again, in the command line and as you type a description
+
 ## 5.1.2 — 2026-12-17
 - better: Dashboard: the period bar is now the top row of the Net this period card, at the same width as the cards around it
 - better: The microphone in the command line sits in its own circle beside Go, easier to see and tap

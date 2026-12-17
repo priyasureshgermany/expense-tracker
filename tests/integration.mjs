@@ -640,6 +640,59 @@ const tests = [
     assert.equal(r.undone, 0, "Undo takes it back");
   }},
 
+  { name: "command line help closes by ×, a slide down or a tap outside; the full helper adds, goes and answers", async run(pg){
+    const r = await pg.fn(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      const $q = s => document.querySelector(s);
+      __T.useBook();
+      setPanel("dash");
+      const out = {};
+      const help = $q("#cmdHelpBox");
+      $q("#cmdHelp").click(); await wait(20);
+      out.opened = !help.hidden;
+      $q("#cmdHelpX").click(); await wait(20);
+      out.byX = help.hidden;
+      $q("#cmdHelp").click(); await wait(20);
+      const head = $q(".cmdhelp-head").getBoundingClientRect();
+      const at = (type, y) => help.dispatchEvent(new PointerEvent(type, { bubbles:true, pointerId:1, clientX:head.x + 30, clientY:y }));
+      $q(".cmdhelp-head").dispatchEvent(new PointerEvent("pointerdown", { bubbles:true, pointerId:1, clientX:head.x + 30, clientY:head.y + 8 }));
+      for (let i = 1; i <= 10; i++) at("pointermove", head.y + 8 + i * 10);
+      at("pointerup", head.y + 108); await wait(400);   /* a person's next tap, not the slide's own */
+      out.bySlide = help.hidden;
+      $q("#cmdHelp").click(); await wait(20);
+      document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles:true }));
+      out.byOutside = help.hidden;
+
+      /* the full helper: the whole screen, its own line at the foot */
+      $q("#cmdHelp").click(); await wait(20);
+      $q("#cmdMore").click(); await wait(350);
+      const sh = $q("#shAsk").getBoundingClientRect();
+      /* measured by size: the slide in is not played in a page nobody watches */
+      out.full = Math.round(sh.height) >= innerHeight - 1 && getComputedStyle($q("#shAsk")).borderTopLeftRadius === "0px";
+      out.barAtFoot = $q("#askQ").getBoundingClientRect().bottom > innerHeight - 90;
+      out.mic = !!$q("#askMic");
+      const n0 = state.txns.length;
+      $q("#askQ").value = "exp 14 celik center"; $q("#askGo").click(); await wait(30);
+      const t = state.txns[state.txns.length - 1];
+      out.added = state.txns.length - n0;
+      out.cat = t.category;
+      out.saidSo = $q("#askOut h4").textContent;
+      out.stillOpen = openSheet === "#shAsk";
+      [...$q("#askOut").querySelectorAll("button")].find(b => /Undo/.test(b.textContent)).click(); await wait(30);
+      out.undone = state.txns.length - n0;
+      $q("#askQ").value = "salary for Aug"; $q("#askGo").click(); await wait(30);
+      out.answered = /Salary/.test($q("#askOut h4").textContent);
+      $q("#askQ").value = "go calculator"; $q("#askGo").click(); await wait(30);
+      out.went = panel;
+      out.closed = openSheet === null;
+      setPanel("dash");
+      __T.restore();
+      return out;
+    });
+    assert.deepEqual(r, { opened:true, byX:true, bySlide:true, byOutside:true, full:true, barAtFoot:true, mic:true,
+      added:1, cat:"groceries_de", saidSo:"Expense saved", stillOpen:true, undone:0, answered:true, went:"calc", closed:true });
+  }},
+
   { name: "undo: a swiped delete comes back where it was, a swiped payment goes back to planned", async run(pg){
     const r = await pg.fn(async () => {
       const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -1356,7 +1409,7 @@ tests.push({ name: "quick add fills the sheet; ?add= opens it once; the no-spend
   assert.equal(r.unsaved, true);
   assert.equal(r.restored, "Mine");
   assert.equal(r.hiddenOnEdit, true);
-  assert.equal(r.allOnEmpty, 11);
+  assert.equal(r.allOnEmpty, 17);   /* the shops offered on an empty description */
   assert.deepEqual(r.chips, ["REWE"]);
   assert.equal(r.picked, "Weekly shop REWE");
   assert.equal(r.pickedCat, "groceries_de");

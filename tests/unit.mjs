@@ -7,6 +7,7 @@
  */
 import assert from "node:assert/strict";
 
+const SHOP_COUNT = 17;   /* the shops offered on an empty description */
 export default [
   { name: "parseAmount reads German and English amounts", async run(pg){
     const r = await pg.fn(() => ["1.234,56", "1,234.56", "12,5", "12", "-3,00", "(4,20)", "", "abc", "0,07"]
@@ -482,11 +483,44 @@ export default [
     ]);
     assert.deepEqual(r[0], ["REWE"]);
     assert.deepEqual(r[1], ["Penny", "Primark"]);
-    assert.equal(r[2], 11);
+    assert.equal(r[2], SHOP_COUNT);
     assert.equal(r[3], 0);
     assert.deepEqual(r[4], ["H&M"]);
     assert.equal(r[5], 0);
     assert.deepEqual(r[6], ["groceries_in", "shopping", "shopping"]);
+  }},
+
+  { name: "shopCat: the shop picks the category — your own habit first, then the shops the app knows", async run(pg){
+    const r = await pg.fn(() => {
+      const keep = state.txns;
+      state.txns = [];
+      const built = ["Lidl", "aldi weekly", "Netto", "Kaufland", "Celik Center", "celik", "Jaffna", "Spiceland", "Indian shop", "bus ticket"].map(shopCat);
+      /* filed twice as Dining, a whole description and its word are learned */
+      const mk = (note, category) => ({ id:uid(), type:"expense", amount:900, category, note, date:"2026-12-01", status:"done" });
+      state.txns = [mk("Mango Tree", "dining"), mk("Mango Tree", "dining")];
+      const learned = [shopCat("Mango Tree"), shopCat("mango lunch")];
+      /* one stray entry does not move a word; Misc is never learned */
+      state.txns = [mk("Lidl", "shopping"), mk("Zebra Kiosk", "other"), mk("Zebra Kiosk", "other")];
+      const stray = [shopCat("Lidl weekly"), shopCat("Zebra Kiosk")];
+      /* yours wins over the app's once it is a habit */
+      state.txns = [mk("Lidl", "shopping"), mk("Lidl", "shopping")];
+      const habit = shopCat("lidl");
+      state.txns = keep;
+      return { built, learned, stray, habit };
+    });
+    assert.deepEqual(r.built, ["groceries_de", "groceries_de", "groceries_de", "groceries_de", "groceries_de", "groceries_de",
+      "groceries_in", "groceries_in", "groceries_in", null]);
+    assert.deepEqual(r.learned, ["dining", "dining"]);
+    assert.deepEqual(r.stray, ["groceries_de", null]);
+    assert.equal(r.habit, "shopping");
+  }},
+
+  { name: "cmdNav: a whole line that is a place, with or without go / open / show", async run(pg){
+    const r = await pg.fn(() => ["go calculator", "Go to the calculator page", "calculator", "open reports", "show health",
+      "settings accounts", "go accounts", "accounts", "add expense", "expense", "exp 25 lidl", "salary for Aug",
+      "how much went to lidl", "zeig rechner", "geh zu einstellungen"].map(x => { const n = cmdNav(x); return n ? n.n : null; }));
+    assert.deepEqual(r, ["Calculator", "Calculator", "Calculator", "Reports", "Period health",
+      "Accounts", "Accounts", null, "New expense", null, null, null, null, "Calculator", "Settings"]);
   }},
 
   { name: "noSpendDays: paid expenses only; bills, plans and transfers don't cost a day", async run(pg){

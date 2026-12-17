@@ -2114,7 +2114,7 @@ body:has(#cmdDock:not([hidden])) .spacer{height:calc(150px + env(safe-area-inset
 /* each sits where its own control sat, so bringing it back lands it under the
    thumb: the bubble is 46px tall on an 80px offset, the + is 56px */
 .edgetab.left{bottom:calc(82px + env(safe-area-inset-bottom))}
-.edgetab.right{bottom:calc(87px + env(safe-area-inset-bottom))}
+.edgetab.right{bottom:calc(87px + env(safe-area-inset-bottom) + var(--dock-lift, 0px));transition:opacity .15s, bottom .25s ease}
 @supports (backdrop-filter:blur(8px)){
   .edgetab{background:color-mix(in srgb, var(--surface) 62%, transparent);backdrop-filter:blur(8px)}
 }
@@ -2127,13 +2127,13 @@ body:has(#cmdDock:not([hidden])) .spacer{height:calc(150px + env(safe-area-inset
    follows where it went, so finding it again is obvious. It keeps its place in
    the layout and stops taking taps, which is what display:none was for. */
 .fabwrap{
-  transition:transform .3s cubic-bezier(.2,.7,.3,1), opacity .22s ease;
+  transition:transform .3s cubic-bezier(.2,.7,.3,1), opacity .22s ease, bottom .25s ease;
 }
 html.fab-tucked .fabwrap{transform:translateX(110px) scale(.9);opacity:0;pointer-events:none}
 /* the menu goes with it, and cannot be left hanging open behind it */
 html.fab-tucked .fabmenu{display:none}
 @media (prefers-reduced-motion:reduce){
-  .fabwrap, .edgetab svg{transition:none}
+  .fabwrap, .edgetab, .edgetab svg, .cmddock{transition:none}
 }
 
 /* The dashboard's command line: ask a question or add an entry in one line,
@@ -2146,11 +2146,15 @@ html.fab-tucked .fabmenu{display:none}
   left:max(18px, calc(50vw - var(--shell)/2 + 18px));
   /* the + is 56px wide: leave a clear 20px between the bar and it */
   right:calc(max(18px, calc(50vw - var(--shell)/2 + 18px)) + 76px);
-  bottom:calc(80px + env(safe-area-inset-bottom));
+  bottom:calc(80px + env(safe-area-inset-bottom) + var(--dock-lift, 0px));
   display:flex;flex-direction:column;gap:8px;
-  transition:right .3s cubic-bezier(.2,.7,.3,1);
+  transition:right .3s cubic-bezier(.2,.7,.3,1), bottom .25s ease;
 }
 .cmddock[hidden]{display:none}
+/* With a panel open the bar steps aside, so the panel has the screen to
+   itself; closing the panel brings it back. */
+html.dash-panel-open .cmddock{display:none}
+html.dash-panel-open body .spacer{height:calc(104px + env(safe-area-inset-bottom))}
 /* tucked: the bar runs on, but stops short of the 17px edge tab that brings
    the + back, so the two never touch */
 html.fab-tucked .cmddock{right:max(30px, calc(50vw - var(--shell)/2 + 30px))}
@@ -2201,6 +2205,25 @@ html.fab-tucked .cmddock{right:max(30px, calc(50vw - var(--shell)/2 + 30px))}
   background:var(--surface);border:1px solid var(--line);color:var(--ink);
 }
 .cmdhelp .cmd-more{font-weight:600;color:var(--accent);padding:2px 0}
+/* a grip to slide it down by, a title and a close button: the popup closes by
+   ×, by sliding it down, by tapping outside it or by Escape */
+.cmdhelp{transition:transform .2s ease, opacity .2s ease}
+.cmdhelp-grip{width:34px;height:4px;border-radius:99px;background:var(--line-strong);margin:-4px auto 8px;touch-action:none;box-shadow:0 0 0 10px transparent}
+.cmdhelp-head{display:flex;align-items:center;gap:8px;margin:0 -6px 6px 0;touch-action:none}
+.cmdhelp-head b{flex:1;font-size:14px;color:var(--ink)}
+.cmdhelp-x{width:32px;height:32px;flex:none}
+.cmdhelp-x svg{width:18px;height:18px}
+/* The helper as a page of its own: the whole screen, its rows and answers
+   above, and the same command line as the dashboard's at the foot. */
+.sheet.sheet-full{height:100dvh;max-height:100dvh;border-radius:0;padding-top:env(safe-area-inset-top)}
+.sheet.sheet-full .sheet-head::before{display:none}
+.sheet.sheet-full .sheet-body{flex:1;min-height:0}
+.askintro{margin:0 0 4px;font-size:13px;line-height:1.5;color:var(--ink-2)}
+.askfoot{display:flex;flex-direction:column;gap:8px;padding-top:10px}
+.askfoot .askac{margin:0;max-height:34dvh}
+.askbar{box-shadow:none}
+.askline.goto .rp-chips button::before{background:var(--pos)}
+.askline.add  .rp-chips button::before{background:var(--neg)}
 .askrow{display:flex;gap:8px;align-items:center}
 /* The box stays put, and its suggestions with it. Typing a word the helper
    knows opened a long list, which pushed the box off the top of the sheet:
@@ -2379,7 +2402,7 @@ html.fab-tucked .cmddock{right:max(30px, calc(50vw - var(--shell)/2 + 30px))}
 .fabwrap{
   position:fixed;z-index:29;
   right:max(18px, calc(50vw - var(--shell)/2 + 18px));
-  bottom:calc(80px + env(safe-area-inset-bottom));
+  bottom:calc(80px + env(safe-area-inset-bottom) + var(--dock-lift, 0px));
   display:flex;flex-direction:column;align-items:flex-end;gap:10px;
   /* The wrapper is only a column holding the + and the menu that slides out of
      it, and the closed menu is kept in the layout so it can slide rather than
@@ -4267,16 +4290,22 @@ html.locked #lockScreen::before{
   <!-- Ask a question, or add an entry in one line — typed or spoken. Docked
        at the foot of the dashboard beside the +, under the panels. -->
   <div class="cmddock" id="cmdDock">
-    <div class="cmdhelp" id="cmdHelpBox" hidden>
+    <div class="cmdhelp" id="cmdHelpBox" hidden role="dialog" aria-labelledby="cmdHelpT">
+      <div class="cmdhelp-grip" aria-hidden="true"></div>
+      <div class="cmdhelp-head">
+        <b id="cmdHelpT">What you can type here</b>
+        <button class="iconbtn cmdhelp-x" id="cmdHelpX" type="button" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+      </div>
       <p>Add an entry in one line, typed or said. It is saved straight away as paid, dated today and from your first account, unless you say otherwise.</p>
       <div class="cmd-ex">
         <button type="button">exp 25 euro on lidl</button>
         <button type="button">expense 12,50 rewe yesterday</button>
         <button type="button">income 3200 salary</button>
         <button type="button">transfer 200 to cash</button>
+        <button type="button">go calculator</button>
       </div>
-      <p>Name an account to use it instead of the first one. Anything else is answered as a question, e.g. salary for Aug.</p>
-      <button class="cmd-more" type="button" id="cmdMore">All the questions I can answer ›</button>
+      <p>Name an account to use it instead of the first one. “go” and a place takes you there: go calculator, open reports, show health. Anything else is answered as a question, e.g. salary for Aug.</p>
+      <button class="cmd-more" type="button" id="cmdMore">Open the full helper ›</button>
     </div>
     <div class="cmdbar" id="cmdBar">
       <button class="cmd-help" id="cmdHelp" type="button" aria-label="What can I type here?" aria-expanded="false" aria-controls="cmdHelpBox">
@@ -5140,29 +5169,33 @@ html.locked #lockScreen::before{
 </section>
 
 <!-- ASK — the in-app helper -->
-<section class="sheet" id="shAsk" role="dialog" aria-modal="true" aria-labelledby="askTitle">
+<section class="sheet sheet-full" id="shAsk" role="dialog" aria-modal="true" aria-labelledby="askTitle">
   <div class="sheet-head">
-    <h2 id="askTitle">Ask about your money</h2>
+    <h2 id="askTitle">Helper</h2>
     <button class="iconbtn" data-close aria-label="Close">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
     </button>
   </div>
   <div class="sheet-body">
-    <div class="asktop">
-      <div class="askrow">
-        <input class="inp" id="askQ" type="text" autocomplete="off"
-               placeholder="Type a question, e.g. salary for Aug">
-        <button class="askgo" id="askGo" type="button" aria-label="Ask">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13"/><path d="M12 5l7 7-7 7"/></svg>
-        </button>
-      </div>
-      <div class="askac" id="askAc" role="listbox" aria-label="Suggestions" hidden></div>
-    </div>
+    <p class="askintro">Ask a question, add an expense, income or transfer, or say where to go — typed or said, in the bar at the foot.</p>
     <div class="askrows" id="askChips"></div>
     <div id="askOut"></div>
     <div class="note" id="askFoot" style="margin-top:14px">
       Worked out on this phone from your own entries. Nothing is sent anywhere,
       and it answers about this app only.
+    </div>
+  </div>
+  <div class="sheet-foot askfoot">
+    <div class="askac" id="askAc" role="listbox" aria-label="Suggestions" hidden></div>
+    <div class="cmdbar askbar">
+      <input class="cmd-inp" id="askQ" type="text" autocomplete="off" enterkeyhint="send"
+             placeholder="Ask, add or go: exp 25 lidl" aria-label="Ask, add an entry or go somewhere">
+      <button class="cmd-mic" id="askMic" type="button" aria-label="Say it">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0"/><path d="M12 17.5V21"/></svg>
+      </button>
+      <button class="cmd-go" id="askGo" type="button" aria-label="Go">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13"/><path d="M12 5l7 7-7 7"/></svg>
+      </button>
     </div>
   </div>
 </section>
@@ -6251,6 +6284,17 @@ const I18N_DE = {
 "Add an entry in one line, typed or said. It is saved straight away as paid, dated today and from your first account, unless you say otherwise.": "Füge einen Eintrag in einer Zeile hinzu, getippt oder gesprochen. Er wird sofort als bezahlt gespeichert, mit heutigem Datum und vom ersten Konto, außer du sagst etwas anderes.",
 "Name an account to use it instead of the first one. Anything else is answered as a question, e.g. salary for Aug.": "Nenne ein Konto, um es statt des ersten zu nutzen. Alles andere wird als Frage beantwortet, z. B. Gehalt für Aug.",
 "All the questions I can answer ›": "Alle Fragen, die ich beantworten kann ›",
+"Open the full helper ›": "Ganzen Helfer öffnen ›",
+"What you can type here": "Was du hier eingeben kannst",
+"Name an account to use it instead of the first one. “go” and a place takes you there: go calculator, open reports, show health. Anything else is answered as a question, e.g. salary for Aug.": "Nenne ein Konto, um es statt des ersten zu nutzen. „geh“ und ein Ort bringt dich hin: geh rechner, öffne berichte, zeig gesundheit. Alles andere wird als Frage beantwortet, z. B. Gehalt für Aug.",
+"Helper": "Helfer",
+"Edit it": "Bearbeiten",
+"Add another": "Noch einen hinzufügen",
+"Go to": "Gehe zu",
+"Transactions": "Buchungen",
+"Ask a question, add an expense, income or transfer, or say where to go — typed or said, in the bar at the foot.": "Stell eine Frage, füge eine Ausgabe, Einnahme oder Umbuchung hinzu oder sag, wohin du willst – getippt oder gesprochen, in der Leiste unten.",
+"Ask, add or go: exp 25 lidl": "Frag, füge hinzu oder geh: exp 25 lidl",
+"Ask, add an entry or go somewhere": "Frag, füge einen Eintrag hinzu oder geh irgendwohin",
 "Expense saved": "Ausgabe gespeichert",
 "Income saved": "Einnahme gespeichert",
 "Transfer saved": "Umbuchung gespeichert",
@@ -7934,7 +7978,7 @@ if (APP_LANG === "de"){
 
 /* Both lines are rewritten by tools/bump-version.mjs on every release —
    edit the scheme there, not here. */
-const APP_VERSION = "5.1.2";
+const APP_VERSION = "5.1.3";
 const APP_BUILT = "2026-12-17";
 
 const KEY = "panappai.v1";
@@ -11403,8 +11447,39 @@ function renderDashBar(){
     chip.addEventListener("click", () => dashToggle(d.key));
     bar.appendChild(chip);
   });
-  if (dashOpen && !openFound){ dashOpen = null; renderDashBar(); }
+  if (dashOpen && !openFound){ dashOpen = null; renderDashBar(); return; }
+  document.documentElement.classList.toggle("dash-panel-open", !!dashOpen);
+  if (dashOpen && typeof cmdHelpShow === "function") cmdHelpShow(false);
+  dockLift();
 }
+/* The command line, the + and the arrow that brings the + back sit at the foot
+   of the screen. When the dashboard ends well above that line, as it does once
+   the example-data card is gone and every panel is closed, they rise together
+   to just under the last card rather than leaving an empty band between. They
+   never rise above where the content ends, and on a page longer than the
+   screen they stay at the foot. Only the dashboard does this. */
+function dockLift(){
+  const root = document.documentElement;
+  const dash = $("#viewDash"), dock = $("#cmdDock");
+  let lift = 0;
+  if (dash && !dash.hidden && dock && !dock.hidden && !root.classList.contains("dash-panel-open")){
+    const end = dash.getBoundingClientRect().bottom;
+    /* measured from where they rest, not where they are: mid-slide the two differ */
+    if (!dockLift.probe){
+      dockLift.probe = el("div");
+      dockLift.probe.style.cssText = "position:fixed;left:0;top:0;width:0;visibility:hidden;pointer-events:none;height:env(safe-area-inset-bottom)";
+      document.body.appendChild(dockLift.probe);
+    }
+    const rest = 80 + dockLift.probe.offsetHeight;
+    const barTop = innerHeight - rest - 56;      /* the bar and the + are 56 tall */
+    lift = Math.max(0, Math.round(barTop - end - 14));
+    if (lift < 8) lift = 0;
+  }
+  root.style.setProperty("--dock-lift", lift + "px");
+}
+addEventListener("resize", dockLift, { passive:true });
+addEventListener("scroll", dockLift, { passive:true });
+if (window.ResizeObserver) new ResizeObserver(dockLift).observe($("#viewDash"));
 /** Opens one panel under the bar, or closes it if it is the one open. */
 function dashToggle(key){
   /* the chips are rebuilt, so keep focus on the bar for a keyboard user */
@@ -12508,6 +12583,7 @@ function renderCatChips(){
   }
   catPick(host, list, draft.category, c => {
     draft.category = c.id;
+    draft.catByHand = true;
     if (draft.category !== "banktransfer") draft.fromAccount = null;
     renderCatChips();
     renderAccountFields();
@@ -13191,10 +13267,10 @@ function quickParse(text, today, type){
       const score = toks.filter(has).reduce((a, w) => a + w.length, 0);
       if (score > bestScore){ best = c.id; bestScore = score; }
     });
-    /* a shop from the suggestions list knows its own category */
+    /* a shop knows its own category: yours first, then the ones the app knows */
     if (!best && out.type === "expense"){
-      const shop = SHOPS.find(([n]) => words.includes(n.toLowerCase()));
-      if (shop && pickableCats("expense").some(c => c.id === shop[1])) best = shop[1];
+      const c = shopCat(s);
+      if (c) best = c;
     }
     if (!best && s){
       const g = guessCat(s, out.type === "income");
@@ -13319,10 +13395,83 @@ function quickReset(show){
    entry. Only the word being typed is replaced, so "weekly shop re" becomes
    "weekly shop REWE". Expenses only: income and transfers are not shops. */
 const SHOPS = [
-  ["Lidl", "groceries_de"], ["REWE", "groceries_de"], ["Penny", "groceries_de"], ["dm", "groceries_de"],
+  ["Lidl", "groceries_de"], ["Aldi", "groceries_de"], ["REWE", "groceries_de"], ["Netto", "groceries_de"],
+  ["Kaufland", "groceries_de"], ["Edeka", "groceries_de"], ["Penny", "groceries_de"], ["Celik Center", "groceries_de"],
+  ["dm", "groceries_de"],
   ["Teddy", "shopping"], ["Woolworth", "shopping"], ["C&A", "shopping"], ["H&M", "shopping"],
-  ["Primark", "shopping"], ["Jaffna", "groceries_in"], ["Spiceland", "groceries_in"]
+  ["Primark", "shopping"], ["Jaffna", "groceries_in"], ["Spiceland", "groceries_in"], ["Indian shop", "groceries_in"]
 ];
+/* other ways the same shops get written, which are not offered as suggestions */
+const SHOP_ALIASES = [
+  ["celik", "groceries_de"], ["çelik", "groceries_de"], ["celik center", "groceries_de"],
+  ["indian store", "groceries_in"], ["indian grocery", "groceries_in"], ["tamil shop", "groceries_in"],
+  ["spice land", "groceries_in"]
+];
+
+/* =========================================================================
+   WHICH CATEGORY A SHOP GOES UNDER
+
+   A description names a shop, and the shop decides the category: Lidl, Aldi,
+   Netto, Kaufland, Celik Center → Groceries — German; Jaffna, Spiceland, an
+   Indian shop → Groceries — Indian. Your own entries come first: a shop you
+   have filed under one category is filed there again, and a whole
+   description you have used before ("weekly shop", "Kita lunch") brings back
+   the category you gave it. A single word is learned once it has been used
+   twice and three times in four under the same category, so one odd entry
+   does not move it. Misc and the catch-all are never learned — they are what
+   an entry gets when nobody chose.
+   ========================================================================= */
+const SHOP_STOP = new Set(["the", "and", "for", "from", "with", "on", "at", "in", "to", "of", "my", "der", "die", "das", "und", "von", "mit", "bei", "im", "am", "zum", "zur", "für", "euro", "eur", "paid", "today", "yesterday", "heute", "gestern"]);
+function shopKey(text){
+  return String(text || "").toLowerCase()
+    .replace(/[€]/g, " ").replace(/\d+(?:[.,]\d+)?/g, " ")
+    .replace(/[^a-z0-9äöüßçğşı&\s-]/g, " ").replace(/\s+/g, " ").trim();
+}
+function shopHas(hay, key){
+  return (" " + hay + " ").includes(" " + key + " ");
+}
+/** What your own expenses say: whole descriptions and single words, each with the category it is filed under most. */
+function shopLearned(){
+  const whole = new Map(), word = new Map();
+  const bump = (m, k, cat) => {
+    const e = m.get(k) || { n:0, by:{} };
+    e.n++; e.by[cat] = (e.by[cat] || 0) + 1;
+    m.set(k, e);
+  };
+  (state.txns || []).forEach(t => {
+    if (t.type !== "expense" || !t.note || !t.category || t.category === "other" || t.category === "buffer") return;
+    const k = shopKey(t.note);
+    if (!k) return;
+    bump(whole, k, t.category);
+    new Set(k.split(" ")).forEach(w => { if (w.length >= 3 && !SHOP_STOP.has(w)) bump(word, w, t.category); });
+  });
+  const top = e => Object.entries(e.by).sort((a, b) => b[1] - a[1])[0];
+  return { whole, word, top };
+}
+/** The category a description's shop goes under, or null when it names none. */
+function shopCat(text){
+  const s = shopKey(text);
+  if (!s) return null;
+  const ok = c => pickableCats("expense").some(x => x.id === c) ? c : null;
+  const L = shopLearned();
+  /* a description used before, as it was used */
+  const w = L.whole.get(s);
+  if (w){ const c = ok(L.top(w)[0]); if (c) return c; }
+  /* a word you file the same way, most-used first */
+  let best = null, bestN = 0;
+  s.split(" ").forEach(x => {
+    const e = L.word.get(x);
+    if (!e || e.n < 2) return;
+    const [c, n] = L.top(e);
+    if (n / e.n >= .75 && n > bestN && ok(c)){ best = c; bestN = n; }
+  });
+  if (best) return best;
+  /* the shops the app knows, longest name first so "celik center" beats "celik" */
+  const known = SHOPS.map(([n, c]) => [n.toLowerCase(), c]).concat(SHOP_ALIASES)
+    .sort((a, b) => b[0].length - a[0].length);
+  const hit = known.find(([n]) => shopHas(s, n));
+  return hit ? ok(hit[1]) : null;
+}
 /** The shops the word being typed could be; all of them for an empty field. */
 function shopMatches(text){
   const words = String(text || "").split(/\s+/);
@@ -13344,9 +13493,11 @@ function shopSuggest(show){
       const words = f.value.split(/\s+/);
       words[words.length - 1] = name;
       f.value = words.join(" ").trim();
-      /* an edit keeps the category it has; a new entry takes the shop's */
-      if (!editing && pickableCats("expense").some(c => c.id === cat)){
-        draft.category = cat;
+      /* an edit keeps the category it has; a new entry takes the shop's —
+         or the one you file that shop under, if you have made it your own */
+      const mine = shopCat(name) || cat;
+      if (!editing && pickableCats("expense").some(c => c.id === mine)){
+        draft.category = mine;
         syncEntryUI();
       }
       shopSuggest(false);
@@ -13357,7 +13508,18 @@ function shopSuggest(show){
   box.hidden = !list.length;
 }
 $("#eNote").addEventListener("focus", () => shopSuggest(true));
-$("#eNote").addEventListener("input", () => shopSuggest(true));
+$("#eNote").addEventListener("input", () => { shopSuggest(true); shopAutoCat(); });
+/* On a new expense, the description's shop picks the category as it is typed —
+   until a category is picked by hand, which then stands. An edit keeps the
+   category it has. */
+function shopAutoCat(){
+  if (editing || qaMode || !draft || draft.type !== "expense" || draft.catByHand) return;
+  const c = shopCat($("#eNote").value);
+  if (c && c !== draft.category){
+    draft.category = c;
+    renderCatChips();
+  }
+}
 
 /* =========================================================================
    OPENED FROM A SHORTCUT
@@ -14683,8 +14845,8 @@ function detectBank(text){
 
 const RULES_CAT = [
   /* Frankfurt's Tamil and Indian grocers, before the general list below */
-  [/jaffna|spiceland/, "groceries_in"],
-  [/rewe|edeka|aldi|lidl|penny|netto|kaufland|real markt|dm filiale|rossmann|denns|alnatura|tegut|nahkauf|supermarkt|hit markt/, "groceries_de"],
+  [/jaffna|spiceland|spice land|indian shop|indian store|indian grocery|tamil shop/, "groceries_in"],
+  [/rewe|edeka|aldi|lidl|penny|netto|kaufland|celik|çelik|real markt|dm filiale|rossmann|denns|alnatura|tegut|nahkauf|supermarkt|hit markt/, "groceries_de"],
   [/woolworth|primark|\bteddy\b|\btedi\b/, "shopping"],
   [/miete|rent|hausverwaltung|vermieter|wohnung|nebenkosten|hausgeld/, "rent"],
   [/stadtwerke|vattenfall|e\.?on|enbw|rwe|gasag|strom|energie|telekom|vodafone|o2|1und1|1&1|pyur|unitymedia|gez|rundfunk|wasserwerk|entsorgung/, "utilities"],
@@ -17169,6 +17331,7 @@ function setPanel(p){
   $("#fabWrap").style.display = own ? "none" : "";
   /* the command line is the dashboard's: it asks about and adds to the ledger */
   $("#cmdDock").hidden = p !== "dash";
+  if (typeof dockLift === "function") dockLift();
   if (p !== "dash") cmdHelpShow(false);
   fabClose();
   $$("#viewTog button[data-view]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.view === p)));
@@ -21189,9 +21352,30 @@ function askAnswer(q, build){
 }
 
 /** One row of chips per group, each sliding sideways when it has more than fits. */
+const ASK_ADD_EX = ["exp 25 lidl", "exp 12,50 rewe yesterday", "income 3200 salary", "transfer 200 to cash", "add expense"];
+const ASK_GO_EX = ["Calculator", "வரவு செலவு", "Reports", "Shopping cart", "Bills & subscriptions", "Accounts", "Settings", "Period health", "Budget"];
 function askRenderRows(){
   const host = $("#askChips");
   host.innerHTML = "";
+  const line = (cls, tag, items) => {
+    const ln = el("div", "askline " + cls);
+    const row = el("div", "rp-chips slide");
+    row.appendChild(el("span", "asktag", T(tag)));
+    items.forEach(([label, run]) => {
+      const b = el("button", null, label);
+      b.type = "button";
+      b.addEventListener("click", run);
+      row.appendChild(b);
+    });
+    const edge = () => ln.classList.toggle("atend", row.scrollLeft + row.clientWidth >= row.scrollWidth - 4);
+    row.addEventListener("scroll", edge, { passive:true });
+    ln.appendChild(row);
+    host.appendChild(ln);
+    requestAnimationFrame(edge);
+  };
+  /* an example fills the bar to be finished or sent; a place is gone to */
+  line("add", "Add", ASK_ADD_EX.map(x => [x, () => { $("#askQ").value = x; $("#askQ").focus(); }]));
+  line("goto", "Go to", ASK_GO_EX.map(n => [T(n), () => { const p = NAV_PLACES.find(x => x.n === n); if (p){ sheetClose(); p.go(); } }]));
   ASK_GROUPS.forEach(g => {
     const line = el("div", "askline " + g.id);
     const row = el("div", "rp-chips slide");
@@ -21295,6 +21479,26 @@ tuckSwipe($("#btnAdd"), $("#fabWrap"), FAB_TUCK_KEY, 1);
 function askSubmit(){
   const q = $("#askQ").value.trim();
   if (!q) return;
+  /* a place or an entry is done there and then; only the rest is a question */
+  if (cmdNav(q) || cmdParse(q, todayISO()).kind !== "ask"){
+    $("#askAc").hidden = true;
+    $("#askQ").blur();
+    const done = cmdRun(q);
+    if (typeof done === "string") return;
+    $("#askQ").value = "";
+    const t = done;
+    const head = t.type === "income" ? "Income saved" : t.type === "transfer" ? "Transfer saved" : "Expense saved";
+    askShow({
+      title: head,
+      body: [cmdSaved(t).split(" · ").slice(1).join(" · ")],
+      acts: [
+        [T("Undo"), () => cmdUndo(t, () => askShow({ title:"Entry removed", body:[], acts:[] }))],
+        [T("Edit it"), () => openEntry(t)],
+        [T("Add another"), () => $("#askQ").focus()]
+      ]
+    });
+    return;
+  }
   const ac = $("#askAc");
   if (!ac.hidden && askSugs.length) askChoose(askSugs[askPick] || askSugs[0]);
   else { $("#askQ").blur(); askAnswer(q); }
@@ -21449,21 +21653,109 @@ function cmdSaved(t){
   return bits.filter(Boolean).join(" · ");
 }
 
-function cmdSubmit(){
-  cmdHelpShow(false);
-  const f = $("#cmdQ");
-  const line = f.value.trim();
-  if (!line) { f.focus(); return; }
-  const r = cmdParse(line, todayISO());
-  if (r.kind === "ask"){
-    f.blur();
-    askOpen();
-    askAnswer(line);
-    return;
+/* =========================================================================
+   GOING PLACES FROM THE COMMAND LINE
+
+   "go calculator", "open reports", "show health", "settings accounts",
+   "add expense" — a place in the app, said with or without a word in front
+   (go, go to, open, show, take me to, switch to; geh, öffne, zeig) and with or
+   without page / tab / screen after it. Only a whole line that is a place
+   counts, so a question that merely mentions one is still a question. A few
+   words that are too common to stand alone (list, data, lock …) need the word
+   in front.
+   ========================================================================= */
+const NAV_PRE = /^(?:please\s+|bitte\s+)?(?:go\s+to|go|goto|open\s+up|open|show\s+me|show|take\s+me\s+to|switch\s+to|navigate\s+to|jump\s+to|bring\s+up|gehe?\s+(?:zu[mr]?|in\s+die|in\s+den|ins)|gehe?|öffne|oeffne|zeige?\s+mir|zeige?|wechsle\s+zu|wechsel\s+zu)\s+(?:the\s+|my\s+|den\s+|die\s+|das\s+|meine?n?\s+)?/;
+const NAV_POST = /\s+(?:page|tab|screen|panel|view|section|seite|ansicht|bereich)$/;
+function navTab(p){ setPanel(p); try{ scrollTo(0, 0); }catch(e){} }
+function navPane(pane){ openSettings(); const b = $('#setMenu .setrow[data-pane="' + pane + '"]'); if (b) b.click(); }
+function navDash(key){
+  navTab("dash");
+  if (dashOpen !== key) dashToggle(key);
+}
+/* bare:false needs a word in front, the rest also stand alone */
+const NAV_PLACES = [
+  { n:"Dashboard", w:["dashboard", "home", "overview", "übersicht", "start"], go:() => navTab("dash") },
+  { n:"வரவு செலவு", w:["transactions", "transaction", "entries", "ledger", "history", "buchungen", "einträge", "வரவு செலவு", "list"], go:() => navTab("entries") },
+  { n:"Shopping cart", w:["shopping cart", "shopping list", "shopping", "cart", "einkaufsliste", "einkaufswagen", "einkauf"], go:() => navTab("shop") },
+  { n:"Trips", w:["trips", "trip", "travel", "reisen", "reise"], go:() => navTab("trips") },
+  { n:"Calculator", w:["calculator", "calc", "rechner", "taschenrechner"], go:() => navTab("calc") },
+  { n:"Reports", w:["reports", "report", "berichte", "bericht"], go:() => openReport() },
+  { n:"What’s new", w:["what's new", "whats new", "what’s new", "release notes", "neuigkeiten", "was ist neu"], go:() => openNotes() },
+  { n:"More", w:["more", "menu", "mehr"], bare:false, go:() => openMore() },
+  { n:"Settings", w:["settings", "setting", "einstellungen", "preferences"], go:() => openSettings() },
+  { n:"Your profile", w:["profile", "my profile", "profil"], go:() => navPane("profile") },
+  { n:"Data & backup", w:["data & backup", "data and backup", "backup", "data", "daten", "sicherung"], go:() => navPane("data") },
+  { n:"Bills & subscriptions", w:["bills & subscriptions", "bills and subscriptions", "bills", "subscriptions", "subscription", "recurring", "repeating", "abos", "abonnements", "rechnungen"], go:() => openSubs() },
+  { n:"App lock", w:["app lock", "lock", "pin", "sperre", "app-sperre"], bare:false, go:() => navPane("lock") },
+  { n:"Notifications", w:["notifications", "notification", "benachrichtigungen"], go:() => navPane("prefs") },
+  { n:"Reminders", w:["reminders", "reminder", "erinnerungen", "bell"], go:() => $("#btnBell").click() },
+  { n:"Config", w:["config", "configuration", "konfiguration"], go:() => navPane("config") },
+  { n:"Feedback", w:["feedback"], go:() => navPane("feedback") },
+  { n:"Accounts", w:["accounts", "account", "konten", "konto"], bare:false, go:() => navPane("accounts") },
+  { n:"GitHub sync", w:["github sync", "github", "sync"], bare:false, go:() => navPane("github") },
+  { n:"About", w:["about", "version", "über"], bare:false, go:() => navPane("about") },
+  { n:"Money", w:["money", "money in money out", "cash flow", "cashflow", "flow", "geld"], go:() => navDash("flow") },
+  { n:"Budget", w:["budget", "budgets"], go:() => navDash("budget") },
+  { n:"Period health", w:["health", "period health", "gesundheit"], go:() => navDash("health") },
+  { n:"No-spend days", w:["no-spend", "no spend", "nospend", "no-spend days", "no spend days"], go:() => navDash("nospend") },
+  { n:"Where the money goes", w:["spending", "where the money goes", "ausgabenverteilung"], go:() => navDash("spend") },
+  { n:"New expense", w:["add expense", "new expense", "add an expense", "expense", "neue ausgabe", "ausgabe hinzufügen"], go:() => openEntry(null, "expense") },
+  { n:"New income", w:["add income", "new income", "add an income", "income", "neue einnahme", "einnahme hinzufügen"], go:() => openEntry(null, "income") },
+  { n:"New transfer", w:["add transfer", "new transfer", "add a transfer", "transfer", "self transfer", "neue umbuchung", "umbuchung hinzufügen"], go:() => openEntry(null, "transfer") },
+  { n:"Helper", w:["helper", "help", "hilfe", "helfer", "ask"], go:() => askOpen() }
+];
+/** The place a whole line names, or null. */
+function cmdNav(text){
+  let s = String(text || "").toLowerCase().replace(/[.!]+$/, "").replace(/\s+/g, " ").trim();
+  if (!s) return null;
+  const pre = NAV_PRE.exec(s);
+  const said = !!pre;
+  if (pre) s = s.slice(pre[0].length);
+  s = s.replace(NAV_POST, "").trim();
+  /* "settings accounts", "settings › backup": a place under Settings */
+  const under = /^(?:settings|einstellungen)(?:\s*(?:›|>|\/|-))?\s+(?=\S)/.exec(s);
+  if (under) s = s.slice(under[0].length);
+  if (!s) return null;
+  /* "add expense" alone is a place; "add expense 25 lidl" is an entry */
+  const hit = NAV_PLACES.find(n => n.w.includes(s) && (said || under || n.bare !== false));
+  if (!hit) return null;
+  /* "expense", "income", "transfer" alone stay with the entry reader */
+  if (!said && /^(expense|income|transfer|self transfer)$/.test(s)) return null;
+  return hit;
+}
+
+/* Saves a complete entry from a line, or opens the sheet for one that is not,
+   or goes where the line says. Returns what it did: "nav", "open", "ask", or
+   the entry it saved. */
+function cmdRun(line){
+  const nav = cmdNav(line);
+  if (nav){
+    cmdHelpShow(false);
+    if (openSheet) sheetClose();
+    nav.go();
+    return "nav";
   }
-  f.value = "";
-  f.blur();
+  const r = cmdParse(line, todayISO());
+  if (r.kind === "ask") return "ask";
   if (r.kind === "open"){
+    cmdOpenDraft(r);
+    return "open";
+  }
+  const t = r.txn;
+  userTouched();
+  state.txns.push(t);
+  save();
+  if (periodOf(t.date) !== view) view = periodOf(t.date);
+  render();
+  return t;
+}
+function cmdUndo(t, after){
+  state.txns = state.txns.filter(x => x !== t);
+  save(); render();
+  if (after) after();
+  else toast(T("Entry removed"));
+}
+function cmdOpenDraft(r){
     openEntry(null, r.type);
     if (r.amount) $("#eAmt").value = (r.amount / 100).toFixed(2).replace(".", ",");
     $("#eNote").value = r.note || "";
@@ -21474,19 +21766,24 @@ function cmdSubmit(){
     syncEntryUI();
     renderAccountFields();
     quickHint(r.type === "transfer" && r.amount ? "Pick both accounts, then save." : "Add the amount too, e.g. 12,50.");
+}
+
+function cmdSubmit(){
+  cmdHelpShow(false);
+  const f = $("#cmdQ");
+  const line = f.value.trim();
+  if (!line) { f.focus(); return; }
+  f.blur();
+  const done = cmdRun(line);
+  if (done === "ask"){
+    askOpen();
+    askAnswer(line);
     return;
   }
-  const t = r.txn;
-  userTouched();
-  state.txns.push(t);
-  save();
-  if (periodOf(t.date) !== view) view = periodOf(t.date);
-  render();
-  toast(cmdSaved(t), { label: T("Undo"), run: () => {
-    state.txns = state.txns.filter(x => x !== t);
-    save(); render();
-    toast(T("Entry removed"));
-  } });
+  f.value = "";
+  if (typeof done === "string") return;
+  const t = done;
+  toast(cmdSaved(t), { label: T("Undo"), run: () => cmdUndo(t) });
 }
 
 /* ---------- the microphone ----------
@@ -21494,10 +21791,11 @@ function cmdSubmit(){
    is sent. Where the browser has no speech recognition the keyboard's own
    dictation still works in the box. */
 let cmdRec = null;
-function cmdListen(){
-  const mic = $("#cmdMic");
+function cmdListen(o){
+  o = o && o.inp ? o : { inp:"#cmdQ", mic:"#cmdMic", send:cmdSubmit };
+  const mic = $(o.mic);
   if (!QA_SR){
-    $("#cmdQ").focus();
+    $(o.inp).focus();
     toast(T("Use the microphone on your keyboard to dictate"));
     return;
   }
@@ -21508,8 +21806,8 @@ function cmdListen(){
   r.maxAlternatives = 1;
   let sent = false;
   r.onresult = e => {
-    $("#cmdQ").value = Array.from(e.results).map(x => x[0].transcript).join(" ");
-    if (e.results[e.results.length - 1].isFinal && !sent){ sent = true; try{ r.stop(); }catch(err){} cmdSubmit(); }
+    $(o.inp).value = Array.from(e.results).map(x => x[0].transcript).join(" ");
+    if (e.results[e.results.length - 1].isFinal && !sent){ sent = true; try{ r.stop(); }catch(err){} o.send(); }
   };
   r.onerror = e => {
     if (e.error === "not-allowed" || e.error === "service-not-allowed")
@@ -21523,7 +21821,8 @@ function cmdListen(){
 }
 
 $("#cmdGo").addEventListener("click", cmdSubmit);
-$("#cmdMic").addEventListener("click", cmdListen);
+$("#cmdMic").addEventListener("click", () => cmdListen());
+$("#askMic").addEventListener("click", () => cmdListen({ inp:"#askQ", mic:"#askMic", send:askSubmit }));
 $("#cmdQ").addEventListener("keydown", e => {
   if (e.key === "Enter"){ e.preventDefault(); cmdSubmit(); }
   else if (e.key === "Escape"){ e.target.value = ""; e.target.blur(); }
@@ -21541,6 +21840,51 @@ $$("#cmdHelpBox .cmd-ex button").forEach(b => b.addEventListener("click", () => 
   $("#cmdQ").focus();
 }));
 $("#cmdMore").addEventListener("click", () => { cmdHelpShow(false); askOpen(); });
+$("#cmdHelpX").addEventListener("click", () => { cmdHelpShow(false); $("#cmdHelp").focus({ preventScroll:true }); });
+/* tapping anywhere outside the line and its popup closes the popup */
+document.addEventListener("pointerdown", e => {
+  if (!$("#cmdHelpBox").hidden && !$("#cmdDock").contains(e.target)) cmdHelpShow(false);
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && !$("#cmdHelpBox").hidden){ cmdHelpShow(false); }
+});
+/* Slid down by a finger, it follows and closes past 60px; let go short of
+   that and it settles back. The drag starts on the grip and title, or
+   anywhere on it while its text is scrolled to the top. */
+(() => {
+  const box = $("#cmdHelpBox");
+  let y0 = null, dy = 0, dragging = false, slidAt = 0;
+  box.addEventListener("pointerdown", e => {
+    if (e.target.closest("button:not(.cmdhelp-x)") && !e.target.closest(".cmdhelp-head")) { y0 = null; return; }
+    if (box.scrollTop > 0 && !e.target.closest(".cmdhelp-head, .cmdhelp-grip")) { y0 = null; return; }
+    y0 = e.clientY; dy = 0; dragging = false;
+  });
+  box.addEventListener("pointermove", e => {
+    if (y0 === null) return;
+    dy = Math.max(0, e.clientY - y0);
+    if (!dragging && dy > 8){
+      dragging = true;
+      try{ box.setPointerCapture(e.pointerId); }catch(err){}
+    }
+    if (!dragging) return;
+    box.style.transition = "none";
+    box.style.transform = "translateY(" + dy + "px)";
+    box.style.opacity = String(Math.max(.35, 1 - dy / 220));
+  });
+  const end = () => {
+    if (y0 === null) return;
+    const close = dragging && dy > 60;
+    if (dragging) slidAt = Date.now();
+    box.style.transition = ""; box.style.transform = ""; box.style.opacity = "";
+    y0 = null; dragging = false;
+    if (close) cmdHelpShow(false);
+  };
+  box.addEventListener("pointerup", end);
+  box.addEventListener("pointercancel", end);
+  /* a slide must not also press what it started on */
+  /* only the click that ends the slide itself, never a later tap */
+  box.addEventListener("click", e => { if (Date.now() - slidAt < 350){ e.preventDefault(); e.stopPropagation(); slidAt = 0; } }, true);
+})();
 
 /* =========================================================================
    REPORTS
