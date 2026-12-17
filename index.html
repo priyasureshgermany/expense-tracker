@@ -281,6 +281,13 @@ html.amounts-shown .eyebtn{color:var(--accent)}
   border-bottom:1px solid var(--line);
   padding:0 8px 10px;
 }
+/* under the balance card it is a card of its own rather than the edge of the
+   top bar; it still holds on under the top bar as the dashboard scrolls */
+.monthbar.in-dash{
+  margin:12px 0 0;padding:4px 6px;
+  border:1px solid var(--line);border-radius:14px;
+  box-shadow:var(--shadow-sm);
+}
 .monthbar .mlabel{
   flex:1;text-align:center;font-weight:600;font-size:14.5px;letter-spacing:-.005em;
   display:flex;align-items:center;justify-content:center;gap:8px;
@@ -17113,6 +17120,23 @@ $$("#viewEntries .seg button").forEach(b => b.addEventListener("click", () => { 
 
 /* ---------- Dashboard / Tracker / Shop panel switch ---------- */
 let panel = "dash";
+/* On the dashboard the period bar sits under "In the account now" — the
+   balance is today's whatever the period, so it reads first, and the period
+   heads the figures it actually changes. Everywhere else it stays pinned under
+   the top bar, where the ledger's balance bar measures from it. It is one bar
+   moved, not two, so the arrows, the label and Today never disagree. */
+const MONTHBAR_HOME = { parent: $(".monthbar").parentNode, next: $(".monthbar").nextSibling };
+function placeMonthbar(){
+  const bar = $(".monthbar"), bal = $("#balCard");
+  const onDash = (typeof panel === "undefined" ? "dash" : panel) === "dash";
+  if (onDash && bal){
+    if (bar.previousElementSibling !== bal) bal.after(bar);
+  } else if (bar.parentNode !== MONTHBAR_HOME.parent){
+    MONTHBAR_HOME.parent.insertBefore(bar, MONTHBAR_HOME.next);
+  }
+  bar.classList.toggle("in-dash", onDash);
+}
+placeMonthbar();
 function setPanel(p){
   panel = p;
   $("#viewDash").hidden = p !== "dash";
@@ -17127,6 +17151,7 @@ function setPanel(p){
      trips aren't period-scoped, and a trip has its own add button */
   const own = p === "shop" || p === "trips" || p === "calc";
   $(".monthbar").style.display = own ? "none" : "";
+  placeMonthbar();
   applyTucks();
   $("#fabWrap").style.display = own ? "none" : "";
   /* the command line is the dashboard's: it asks about and adds to the ledger */

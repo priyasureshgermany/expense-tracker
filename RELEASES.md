@@ -12,6 +12,7 @@ fixed along the bottom” is not a bug.
 - new: Dashboard command line: type or say one line — exp 25 euro on lidl, income 3200 salary, transfer 200 to cash — and it is saved as paid, dated today, from your first account unless you name another. It sits at the foot of the dashboard beside the +. Anything else is asked of the helper. The ? beside it shows examples.
 - better: The floating Ask bubble is gone; the command line on the dashboard does its job.
 - better: Every dashboard panel starts closed, Health included.
+- better: On the dashboard the period bar sits under In the account now.
 
 ## 5.0.3 — 2026-12-02
 - better: No-spend and Spending always show, so Health stays the middle chip
