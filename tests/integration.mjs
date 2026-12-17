@@ -715,7 +715,12 @@ const tests = [
       const out = { spread: sp, gapOk: Math.abs(gap() - (12 + v("--dash-gap"))) <= 5,   /* the same as the gaps between the cards */
                     scrolls: document.scrollingElement.scrollHeight > innerHeight,
                     noCard: !$q("#dashLatest") };
+      /* held still while it fits: a swipe cannot move it */
+      out.held = document.documentElement.classList.contains("dash-fit");
+      scrollTo(0, 200); await wait(30);
+      out.stays = scrollY === 0;
       dashToggle("health"); await wait(400);
+      out.released = !document.documentElement.classList.contains("dash-fit");
       out.panelHides = getComputedStyle($q("#cmdDock")).display === "none" && spreadOf() === 0;
       dashToggle("health"); await wait(400);     /* the panel's smooth scroll settles first */
       /* the spacing is back, and the dashboard again ends just above the line */
