@@ -8,6 +8,11 @@ icon beside it — a repair, something that was not there before, or something
 existing made better. Guessing that from the wording alone does not work: “a bar
 fixed along the bottom” is not a bug.
 
+## 5.1.2 — 2026-12-17
+- better: Dashboard: the period bar is now the top row of the Net this period card, at the same width as the cards around it
+- better: The microphone in the command line sits in its own circle beside Go, easier to see and tap
+- fix: With the + tucked away, the command line lines up with the screen edges and no longer runs into the arrow that brings the + back
+
 ## 5.1.1 — 2026-12-17
 - better: The dashboard command line is a rounded pill now, lined up with the + and with clear space between them
 
