@@ -2143,8 +2143,9 @@ html.fab-tucked .fabmenu{display:none}
 .cmddock{
   position:fixed;z-index:29;
   left:max(14px, calc(50vw - var(--shell)/2 + 14px));
-  right:calc(max(18px, calc(50vw - var(--shell)/2 + 18px)) + 66px);
-  bottom:calc(83px + env(safe-area-inset-bottom));
+  /* the + is 56px wide: leave a clear 20px between the bar and it */
+  right:calc(max(18px, calc(50vw - var(--shell)/2 + 18px)) + 76px);
+  bottom:calc(80px + env(safe-area-inset-bottom));
   display:flex;flex-direction:column;gap:8px;
   transition:right .3s cubic-bezier(.2,.7,.3,1);
 }
@@ -2154,13 +2155,14 @@ html.fab-tucked .cmddock{right:max(14px, calc(50vw - var(--shell)/2 + 14px))}
 .cmdbar{
   display:flex;align-items:center;gap:6px;
   box-shadow:var(--shadow-md);
-  padding:5px 5px 5px 6px;border-radius:16px;
+  min-height:56px;box-sizing:border-box;
+  padding:6px 6px 6px 10px;border-radius:999px;
   background:var(--surface);border:1px solid var(--line-strong);
 }
 .cmdbar:focus-within{border-color:var(--accent)}
 .cmd-inp{
   flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--ink);
-  font:inherit;font-size:15px;padding:8px 4px;
+  font:inherit;font-size:15px;padding:8px 6px;
 }
 .cmd-inp::placeholder{color:var(--ink-3)}
 .cmd-help,.cmd-mic{
@@ -2173,12 +2175,12 @@ html.fab-tucked .cmddock{right:max(14px, calc(50vw - var(--shell)/2 + 14px))}
 @keyframes cmdPulse{50%{box-shadow:0 0 0 6px color-mix(in srgb, var(--health-red) 25%, transparent)}}
 @media (prefers-reduced-motion:reduce){.cmd-mic.on{animation:none}}
 .cmd-go{
-  flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;
+  flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;
   background:var(--accent);color:var(--accent-ink);
 }
 .cmd-go svg{width:18px;height:18px}
 .cmdhelp{
-  padding:12px 13px;border-radius:14px;
+  padding:12px 14px;border-radius:20px;
   background:var(--surface-2);border:1px solid var(--line);font-size:13.5px;color:var(--ink-2);
 }
 .cmdhelp[hidden]{display:none}
@@ -7922,7 +7924,7 @@ if (APP_LANG === "de"){
 
 /* Both lines are rewritten by tools/bump-version.mjs on every release —
    edit the scheme there, not here. */
-const APP_VERSION = "5.1.0";
+const APP_VERSION = "5.1.1";
 const APP_BUILT = "2026-12-17";
 
 const KEY = "panappai.v1";
