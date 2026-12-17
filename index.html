@@ -508,6 +508,7 @@ button.tile:hover .tile-go{color:var(--accent)}
 #viewDash .statement{margin-top:calc(12px + var(--dash-gap, 0px));padding-top:calc(14px + var(--dash-pad, 0px));padding-bottom:calc(14px + var(--dash-pad, 0px))}
 #viewDash .dashbar{margin-top:calc(12px + var(--dash-gap, 0px))}
 #viewDash .dchip{padding-top:calc(9px + var(--dash-chip, 0px) / 2);padding-bottom:calc(8px + var(--dash-chip, 0px) / 2)}
+html.dash-fit, html.dash-fit body{overflow:hidden;overscroll-behavior:none}
 .bc-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:11px}
 .bc-t{font-size:12.5px;font-weight:600;color:var(--ink)}
 /* An action of the panel rather than a word tucked in its corner — and one
@@ -7992,7 +7993,7 @@ if (APP_LANG === "de"){
 
 /* Both lines are rewritten by tools/bump-version.mjs on every release —
    edit the scheme there, not here. */
-const APP_VERSION = "5.1.5";
+const APP_VERSION = "5.1.6";
 const APP_BUILT = "2026-12-17";
 
 const KEY = "panappai.v1";
@@ -11492,7 +11493,9 @@ function dashScreenH(){
   }
   const p = dashFill.probe;
   const safe = parseFloat(getComputedStyle(p).paddingBottom) || 0;
-  return { h: Math.min(p.offsetHeight, innerHeight), safe };
+  /* the screen as it is now: with the page held still (dash-fit below) a swipe
+     cannot slide the browser's bars, so following them cannot loop */
+  return { h: innerHeight, safe };
 }
 function dashFill(){
   const root = document.documentElement;
@@ -11505,6 +11508,7 @@ function dashFill(){
   const read = k => parseFloat(root.style.getPropertyValue(k)) || 0;
   const cur = { gap: read("--dash-gap"), pad: read("--dash-pad"), chip: read("--dash-chip") };
   let next = { gap:0, pad:0, chip:0 };
+  let fits = false;
   if (want){
     const { h, safe } = dashScreenH();
     const barTop = h - (80 + safe) - 56;               /* the bar is 56 tall, 80 up */
@@ -11513,9 +11517,12 @@ function dashFill(){
     if (last){
       /* where the content would end with nothing shared out, in page terms */
       const added = nGap * cur.gap + nPad * cur.pad + (bar ? cur.chip : 0);
-      const end = last.getBoundingClientRect().bottom + (scrollY || 0) - added;
+      /* from the page's own top, read in the same instant, so a scroll still
+         settling (a panel just closed under it) cannot skew it */
+      const end = last.getBoundingClientRect().bottom - document.documentElement.getBoundingClientRect().top - added;
       /* 14 above the bar: the page's own foot room is 150, the bar and its offset 136 */
       let free = Math.floor(barTop - end - 14);
+      fits = free >= 0;
       if (free > 0){
         /* every gap the same, the one above the line included, up to 8px more */
         next.gap = Math.min(8, Math.floor((free + 2) / (nGap + 1)));
@@ -11527,6 +11534,13 @@ function dashFill(){
   }
   /* a pixel either way is rounding, not a change: leave it, so two near
      answers can never take turns */
+  /* A dashboard that fits on the screen is held still: no scrolling and no
+     rubber band, so a swipe cannot pull the cards away from the line, and the
+     browser's bars stay as they are. A longer one scrolls as always. */
+  if (root.classList.contains("dash-fit") !== fits){
+    root.classList.toggle("dash-fit", fits);
+    if (fits && scrollY) scrollTo(0, 0);
+  }
   const total = o => nGap * o.gap + nPad * o.pad + (bar ? o.chip : 0);
   const near = Math.abs(total(next) - total(cur)) <= 2 && (total(next) === 0) === (total(cur) === 0);
   const key = JSON.stringify(next);
@@ -11540,8 +11554,16 @@ function dashFill(){
 function dockLift(){ dashFill(); }
 /* a turn of the phone or a new window size, not the bars sliding: only a
    change of width counts */
-let ltW = innerWidth;
-addEventListener("resize", () => { if (innerWidth !== ltW){ ltW = innerWidth; dashState = ""; dashFill(); } }, { passive:true });
+/* a new size of screen, the browser's bars included; not the keyboard coming
+   up while the line is being typed in, which would shuffle the cards under it */
+let dashRz = false;
+addEventListener("resize", () => {
+  const a = document.activeElement;
+  if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
+  if (dashRz) return;
+  dashRz = true;
+  requestAnimationFrame(() => { dashRz = false; dashFill(); });
+}, { passive:true });
 if (window.ResizeObserver){
   /* the content changing size: a banner, a chart, a panel */
   let busy = false;

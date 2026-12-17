@@ -8,6 +8,9 @@ icon beside it — a repair, something that was not there before, or something
 existing made better. Guessing that from the wording alone does not work: “a bar
 fixed along the bottom” is not a bug.
 
+## 5.1.6 — 2026-12-17
+- fix: Dashboard: a swipe no longer opens a gap between the chips and the command line — a dashboard that fits on the screen is held still, and its spacing follows the screen as the browser's bars come and go
+
 ## 5.1.5 — 2026-12-17
 - fix: Dashboard no longer flickers on phones: the browser's bars sliding in and out no longer make the layout redo itself over and over
 - better: Latest entries is gone from the dashboard; on a short dashboard the room left goes into the cards, the chips and a little into the gaps, so the first screen still ends at the command line
