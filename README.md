@@ -179,6 +179,19 @@ Open `index.html` in any browser, or host the file anywhere static.
   received") fills in the amount, description, category and day; nothing is
   saved until Save. The microphone uses the browser's speech recognition where
   there is one; otherwise the keyboard's own dictation works in the field.
+- **Command line** (dashboard, docked at the foot beside the +) — one box to ask or to add.
+  A line that starts with a kind (*exp*, *expense*, *income*, *salary*,
+  *transfer* …) or gives an amount in euros is **saved straight away**: paid,
+  dated today, from the first account in Settings › Accounts, unless the line
+  says otherwise ("yesterday", "from cash", "to Giro"). `exp 25 euro on lidl`
+  is 25,00 € of *Groceries — German* with the note *Lidl*; `transfer 200 from
+  Giro to Cash` moves money between the two. A shop names its category the way
+  it does in the entry sheet. A question word or a question mark always asks,
+  so "expenses 2026" is never saved as 2.026 €. A line naming a kind but
+  missing what it needs (no amount, a transfer with only one account) opens
+  the sheet filled in instead. Every save offers **Undo**. The microphone
+  listens once and sends what it heard; ? shows examples and opens the full
+  list of questions. It replaced the floating Ask bubble.
 - **Add-expense shortcut** — `index.html?add=expense` (or `income`, `voice`)
   opens straight on a new entry once unlocked. Settings › Config copies the
   link for the iPhone Shortcuts app; Android offers both from the icon.

@@ -1811,6 +1811,8 @@ div.rp-rem:hover{background:none}
 /* ---------- Bottom bar ---------- */
 /* Clears the fixed tab bar plus the FAB sitting above it. */
 .spacer{height:calc(104px + env(safe-area-inset-bottom))}
+/* the docked command line sits over the foot of the dashboard: leave room so the last panel scrolls clear of it */
+body:has(#cmdDock:not([hidden])) .spacer{height:calc(150px + env(safe-area-inset-bottom))}
 /* The calculator is measured to the viewport and keeps its own room for the
    bar, so the spacer would only give the page 104px to slide — and sliding is
    what puts the keys back out of reach. */
@@ -2090,22 +2092,6 @@ div.rp-rem:hover{background:none}
 /* Add entry: a circle above the tab bar, opening a two-way chooser. */
 /* Opposite the + button, and the same size as the tab bar's own marks so it
    reads as part of the furniture rather than a floating advert. */
-.askbub{
-  position:fixed;z-index:29;
-  left:max(18px, calc(50vw - var(--shell)/2 + 18px));
-  bottom:calc(80px + env(safe-area-inset-bottom));
-  width:46px;height:46px;border-radius:50%;
-  display:grid;place-items:center;
-  color:var(--accent);
-  background:var(--surface);
-  border:1px solid var(--line);
-  box-shadow:var(--shadow-md);
-  transition:transform .12s;
-}
-.askbub[hidden]{display:none}
-.askbub:active{transform:scale(.94)}
-.askbub svg{width:22px;height:22px}
-
 /* A sliver at the very edge: enough to find with a thumb, faint enough to
    forget. The chevron turns rather than being swapped, so the arrow always
    points the way the thing will go. */
@@ -2132,17 +2118,70 @@ div.rp-rem:hover{background:none}
 /* Tucked away by sliding off its own edge rather than by vanishing: the eye
    follows where it went, so finding it again is obvious. It keeps its place in
    the layout and stops taking taps, which is what display:none was for. */
-#btnAsk, .fabwrap{
+.fabwrap{
   transition:transform .3s cubic-bezier(.2,.7,.3,1), opacity .22s ease;
 }
-html.ask-tucked #btnAsk{transform:translateX(-96px) scale(.85);opacity:0;pointer-events:none}
 html.fab-tucked .fabwrap{transform:translateX(110px) scale(.9);opacity:0;pointer-events:none}
 /* the menu goes with it, and cannot be left hanging open behind it */
 html.fab-tucked .fabmenu{display:none}
 @media (prefers-reduced-motion:reduce){
-  #btnAsk, .fabwrap, .edgetab svg{transition:none}
+  .fabwrap, .edgetab svg{transition:none}
 }
 
+/* The dashboard's command line: ask a question or add an entry in one line,
+   typed or spoken. Help on the left, the microphone and Go on the right. */
+/* Fixed at the foot of the screen, on the +'s line and stopping short of it,
+   so it reads as part of the same furniture. Once the + is tucked away the
+   bar runs to the edge. The help opens upwards from it. */
+.cmddock{
+  position:fixed;z-index:29;
+  left:max(14px, calc(50vw - var(--shell)/2 + 14px));
+  right:calc(max(18px, calc(50vw - var(--shell)/2 + 18px)) + 66px);
+  bottom:calc(83px + env(safe-area-inset-bottom));
+  display:flex;flex-direction:column;gap:8px;
+  transition:right .3s cubic-bezier(.2,.7,.3,1);
+}
+.cmddock[hidden]{display:none}
+html.fab-tucked .cmddock{right:max(14px, calc(50vw - var(--shell)/2 + 14px))}
+.cmddock .cmdhelp{max-height:min(52vh, 360px);overflow-y:auto;box-shadow:var(--shadow-md);background:var(--surface)}
+.cmdbar{
+  display:flex;align-items:center;gap:6px;
+  box-shadow:var(--shadow-md);
+  padding:5px 5px 5px 6px;border-radius:16px;
+  background:var(--surface);border:1px solid var(--line-strong);
+}
+.cmdbar:focus-within{border-color:var(--accent)}
+.cmd-inp{
+  flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--ink);
+  font:inherit;font-size:15px;padding:8px 4px;
+}
+.cmd-inp::placeholder{color:var(--ink-3)}
+.cmd-help,.cmd-mic{
+  flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:var(--ink-3);
+}
+.cmd-help svg{width:18px;height:18px}
+.cmd-mic svg{width:19px;height:19px}
+.cmd-help[aria-expanded="true"]{color:var(--accent);background:var(--surface-2)}
+.cmd-mic.on{color:#fff;background:var(--health-red);animation:cmdPulse 1.2s ease-in-out infinite}
+@keyframes cmdPulse{50%{box-shadow:0 0 0 6px color-mix(in srgb, var(--health-red) 25%, transparent)}}
+@media (prefers-reduced-motion:reduce){.cmd-mic.on{animation:none}}
+.cmd-go{
+  flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;
+  background:var(--accent);color:var(--accent-ink);
+}
+.cmd-go svg{width:18px;height:18px}
+.cmdhelp{
+  padding:12px 13px;border-radius:14px;
+  background:var(--surface-2);border:1px solid var(--line);font-size:13.5px;color:var(--ink-2);
+}
+.cmdhelp[hidden]{display:none}
+.cmdhelp p{margin:0 0 8px}
+.cmdhelp .cmd-ex{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.cmdhelp .cmd-ex button{
+  padding:6px 10px;border-radius:999px;font-size:13px;font-family:var(--mono);
+  background:var(--surface);border:1px solid var(--line);color:var(--ink);
+}
+.cmdhelp .cmd-more{font-weight:600;color:var(--accent);padding:2px 0}
 .askrow{display:flex;gap:8px;align-items:center}
 /* The box stays put, and its suggestions with it. Typing a word the helper
    knows opened a long list, which pushed the box off the top of the sheet:
@@ -4206,18 +4245,36 @@ html.locked #lockScreen::before{
   </div>
   <div class="spacer"></div>
 
-  <!-- Asks and answers inside the app: no service, no key, no data leaving the
-       phone. It reads the same figures the screens do and says how they are
-       made, or opens the report that answers the question. -->
-  <button class="askbub" id="btnAsk" type="button" aria-label="Ask about your money">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 01-8 8H7l-4 3v-5.5A8 8 0 0111 4h2a8 8 0 018 8z"/><path d="M9.5 11h.01M13 11h.01M16.5 11h.01"/></svg>
-  </button>
-
-  <!-- One arrow per side, always there: tap to tuck that control away, tap
-       again to bring it back. It points the way it will move the thing. -->
-  <button class="edgetab left" id="askTab" type="button" aria-label="Hide or show the helper">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
-  </button>
+  <!-- Ask a question, or add an entry in one line — typed or spoken. Docked
+       at the foot of the dashboard beside the +, under the panels. -->
+  <div class="cmddock" id="cmdDock">
+    <div class="cmdhelp" id="cmdHelpBox" hidden>
+      <p>Add an entry in one line, typed or said. It is saved straight away as paid, dated today and from your first account, unless you say otherwise.</p>
+      <div class="cmd-ex">
+        <button type="button">exp 25 euro on lidl</button>
+        <button type="button">expense 12,50 rewe yesterday</button>
+        <button type="button">income 3200 salary</button>
+        <button type="button">transfer 200 to cash</button>
+      </div>
+      <p>Name an account to use it instead of the first one. Anything else is answered as a question, e.g. salary for Aug.</p>
+      <button class="cmd-more" type="button" id="cmdMore">All the questions I can answer ›</button>
+    </div>
+    <div class="cmdbar" id="cmdBar">
+      <button class="cmd-help" id="cmdHelp" type="button" aria-label="What can I type here?" aria-expanded="false" aria-controls="cmdHelpBox">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 014.8 1c0 1.7-2.4 2.2-2.4 3.7"/><path d="M12 17.2h.01"/></svg>
+      </button>
+      <input class="cmd-inp" id="cmdQ" type="text" autocomplete="off" enterkeyhint="send"
+             placeholder="Ask, or add: exp 25 lidl" aria-label="Ask a question or add an entry">
+      <button class="cmd-mic" id="cmdMic" type="button" aria-label="Say it">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0"/><path d="M12 17.5V21"/></svg>
+      </button>
+      <button class="cmd-go" id="cmdGo" type="button" aria-label="Go">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13"/><path d="M12 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+  </div>
+  <!-- One arrow, always there once the + is tucked away: tap to bring it back.
+       It points the way it will move the thing. -->
   <button class="edgetab right" id="fabTab" type="button" aria-label="Hide or show the add button">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
   </button>
@@ -6167,6 +6224,21 @@ const I18N_DE = {
 "As of ": "Stand vom ",
 "Ask": "Fragen",
 "Ask about your money": "Frag zu deinem Geld",
+"Ask, or add: exp 25 lidl": "Frag, oder füge hinzu: exp 25 lidl",
+"Ask a question or add an entry": "Stell eine Frage oder füge einen Eintrag hinzu",
+"What can I type here?": "Was kann ich hier eingeben?",
+"Say it": "Sprich es",
+"Go": "Los",
+"Add an entry in one line, typed or said. It is saved straight away as paid, dated today and from your first account, unless you say otherwise.": "Füge einen Eintrag in einer Zeile hinzu, getippt oder gesprochen. Er wird sofort als bezahlt gespeichert, mit heutigem Datum und vom ersten Konto, außer du sagst etwas anderes.",
+"Name an account to use it instead of the first one. Anything else is answered as a question, e.g. salary for Aug.": "Nenne ein Konto, um es statt des ersten zu nutzen. Alles andere wird als Frage beantwortet, z. B. Gehalt für Aug.",
+"All the questions I can answer ›": "Alle Fragen, die ich beantworten kann ›",
+"Expense saved": "Ausgabe gespeichert",
+"Income saved": "Einnahme gespeichert",
+"Transfer saved": "Umbuchung gespeichert",
+"Entry removed": "Eintrag entfernt",
+"Pick both accounts, then save.": "Wähle beide Konten, dann speichern.",
+"Use the microphone on your keyboard to dictate": "Nutze das Mikrofon deiner Tastatur zum Diktieren",
+"Microphone not allowed — type the line instead": "Mikrofon nicht erlaubt – tippe die Zeile stattdessen",
 "At the end of the category list, tap the dashed New category chip.": "Tippe am Ende der Kategorienliste auf den gestrichelten Chip Neue Kategorie.",
 "Attraction": "Sehenswürdigkeit",
 "August": "August",
@@ -6478,7 +6550,7 @@ const I18N_DE = {
 "Fix": "Fehlerbehebung",
 "Flex": "Flexibel",
 "Open a dashboard panel": "Einen Bereich der Übersicht öffnen",
-"One panel is open at a time, so the dashboard fits on one screen. It opens with Health open.": "Es ist immer nur ein Bereich offen, damit die Übersicht auf einen Bildschirm passt. Beim Öffnen ist Gesundheit offen.",
+"One panel is open at a time, so the dashboard fits on one screen. They all start closed.": "Es ist immer nur ein Bereich offen, damit die Übersicht auf einen Bildschirm passt. Anfangs sind alle geschlossen.",
 "For things you spend on bit by bit — groceries, a buffer for odds and ends — set an amount for the period and watch it draw down as you spend.": "Für Dinge, für die du nach und nach ausgibst – Lebensmittel, ein Puffer für Kleinkram – lege einen Betrag für den Zeitraum fest und sieh zu, wie er beim Ausgeben schrumpft.",
 "For what this trip cost that the tiles do not name.": "Für das, was die Reise gekostet hat und die Kacheln nicht benennen.",
 "Forgot PIN?": "PIN vergessen?",
@@ -6518,7 +6590,8 @@ const I18N_DE = {
 "Hide amounts": "Beträge verbergen",
 "Hide or show the add button": "Plus-Knopf ein- oder ausblenden",
 "Hide or show the helper": "Helfer ein- oder ausblenden",
-"Hide the helper or the +": "Den Helfer oder das + ausblenden",
+"Hide the +": "Das + ausblenden",
+"Swipe the + to the right.": "Wisch das + nach rechts.",
 "Hide this": "Ausblenden",
 "Hide token": "Token verbergen",
 "Hiding a category": "Eine Kategorie ausblenden",
@@ -7842,8 +7915,8 @@ if (APP_LANG === "de"){
 
 /* Both lines are rewritten by tools/bump-version.mjs on every release —
    edit the scheme there, not here. */
-const APP_VERSION = "5.0.3";
-const APP_BUILT = "2026-12-02";
+const APP_VERSION = "5.1.0";
+const APP_BUILT = "2026-12-17";
 
 const KEY = "panappai.v1";
 const THEME_KEY = "panappai.theme";
@@ -11281,10 +11354,9 @@ const DASH_PANELS = [
   { key:"spend",   label:"Spending", title:"Where the money goes",
     find:() => $("#breakdown .card") }
 ];
-/* Health is open every time the app opens — the period at a glance — and the
-   rest stay closed so the dashboard fits on one screen. Kept across render(),
-   which runs on every edit. */
-let dashOpen = "health";
+/* Every panel starts closed, Health included, so the dashboard opens on the
+   totals and the chips alone. Kept across render(), which runs on every edit. */
+let dashOpen = null;
 let dashSeq = 0;
 function renderDashBar(){
   const bar = $("#dashBar");
@@ -17055,10 +17127,11 @@ function setPanel(p){
      trips aren't period-scoped, and a trip has its own add button */
   const own = p === "shop" || p === "trips" || p === "calc";
   $(".monthbar").style.display = own ? "none" : "";
-  /* The helper explains the dashboard's figures, so it waits on the dashboard */
-  $("#btnAsk").hidden = p !== "dash";
   applyTucks();
   $("#fabWrap").style.display = own ? "none" : "";
+  /* the command line is the dashboard's: it asks about and adds to the ledger */
+  $("#cmdDock").hidden = p !== "dash";
+  if (p !== "dash") cmdHelpShow(false);
   fabClose();
   $$("#viewTog button[data-view]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.view === p)));
   if (p === "shop") renderShop();
@@ -20481,11 +20554,11 @@ const ASK_TOPICS = [
     build:howTo("Open a dashboard panel", "Tap its chip in the coloured bar", [
       "Under the totals, tap Money, Budget, Health, No-spend or Spending.",
       "Tap the chip again, or the panel's title, to close it."],
-      ["One panel is open at a time, so the dashboard fits on one screen. It opens with Health open."],
+      ["One panel is open at a time, so the dashboard fits on one screen. They all start closed."],
       []) },
-  { g:"howto", q:"Hide the helper or the +", words:["hide the bubble", "hide the helper", "hide the plus", "tuck", "arrow at the edge", "bring back the plus"],
-    build:howTo("Hide the helper or the +", "Swipe it off its edge", [
-      "Swipe the helper bubble to the left, or the + to the right.",
+  { g:"howto", q:"Hide the +", words:["hide the plus", "tuck", "arrow at the edge", "bring back the plus"],
+    build:howTo("Hide the +", "Swipe it off its edge", [
+      "Swipe the + to the right.",
       "A small arrow is left at that edge — tap it to bring the button back."],
       ["Remembered on this phone."],
       []) },
@@ -21111,25 +21184,19 @@ function askOpen(){
 
 /* Tucked or not is a preference about this device rather than about the book,
    so it lives beside the other per-device settings and not in the ledger. */
-const ASK_TUCK_KEY = "panappai.tuck.ask";
 const FAB_TUCK_KEY = "panappai.tuck.fab";
 function tuckGet(k){ try{ return localStorage.getItem(k) === "1"; }catch(e){ return false; } }
 function tuckSet(k, v){ try{ localStorage.setItem(k, v ? "1" : "0"); }catch(e){} }
 function applyTucks(){
-  document.documentElement.classList.toggle("ask-tucked", tuckGet(ASK_TUCK_KEY));
+  document.documentElement.classList.remove("ask-tucked");
   document.documentElement.classList.toggle("fab-tucked", tuckGet(FAB_TUCK_KEY));
   /* An arrow with nothing behind it is a puzzle, so each shows only where its
      own control belongs: the helper on the dashboard, the + everywhere it
      already was. */
   /* An arrow stands in for a control that is away; with the control showing
      there is nothing for it to do and it would only crowd it. */
-  $("#askTab").hidden = panel !== "dash" || !tuckGet(ASK_TUCK_KEY);
   $("#fabTab").hidden = panel === "shop" || panel === "trips" || panel === "calc" || !tuckGet(FAB_TUCK_KEY);
 }
-$("#askTab").addEventListener("click", () => {
-  tuckSet(ASK_TUCK_KEY, !tuckGet(ASK_TUCK_KEY));
-  applyTucks();
-});
 $("#fabTab").addEventListener("click", () => {
   tuckSet(FAB_TUCK_KEY, !tuckGet(FAB_TUCK_KEY));
   if (tuckGet(FAB_TUCK_KEY)) fabClose();   /* a menu left open would hang there */
@@ -21182,11 +21249,9 @@ function tuckSwipe(handle, mover, key, dir){
     if (dragged){ e.preventDefault(); e.stopPropagation(); }
   }, true);
 }
-tuckSwipe($("#btnAsk"), $("#btnAsk"), ASK_TUCK_KEY, -1);
 /* the + is dragged by its button and the whole wrap moves, menu and all */
 tuckSwipe($("#btnAdd"), $("#fabWrap"), FAB_TUCK_KEY, 1);
 
-$("#btnAsk").addEventListener("click", askOpen);
 /* Go and Enter take the highlighted suggestion when there is one, so what is
    answered is what the list said would be; otherwise the words as typed. */
 function askSubmit(){
@@ -21213,6 +21278,231 @@ $("#askQ").addEventListener("keydown", e => {
     e.stopPropagation(); $("#askAc").hidden = true;
   }
 });
+
+/* =========================================================================
+   THE DASHBOARD'S COMMAND LINE — ask, or add an entry, in one line
+
+   "exp 25 euro on lidl" is saved there and then: an expense of 25,00 €, the
+   shop as the note, its category from the shop list (Lidl → Groceries —
+   German), dated today, paid, from your first account. Name a day, a
+   category or an account and that is used instead. "income 3200 salary"
+   and "transfer 200 from Commerzbank to cash" work the same way. Anything
+   that is not an entry goes to the helper as a question, as the bubble did.
+
+   An entry needs a kind word at the start (exp, expense, income, transfer
+   …) or an amount said in euros; a question word or a question mark always
+   makes it a question, so "how much did I spend in 2026" is never saved as
+   2.026 €. A line that names a kind but leaves out what it needs — no
+   amount, or a transfer with one account — opens the sheet filled in
+   instead, rather than guessing. Every save offers Undo.
+   ========================================================================= */
+const CMD_KIND = [
+  [/^(exp|expense|ausgabe|spent|spend|paid|bezahlt|ausgegeben)(?=\s|$)/, "expense"],
+  [/^(inc|income|einnahme|received|earned|salary|gehalt|lohn)(?=\s|$)/, "income"],
+  [/^(self transfer|self-transfer|transfer|xfer|trf|tfr|umbuchung|übertrag)(?=\s|$)/, "transfer"]
+];
+/* the words that only say what kind it is, and so are no part of the note */
+const CMD_STRIP = /^(exp|expense|ausgabe|inc|income|einnahme|self transfer|self-transfer|transfer|xfer|trf|tfr|umbuchung|übertrag)(?=\s|$)/;
+const CMD_QUESTION = /\?|(^|\s)(how|what|why|when|which|where|who|show|list|explain|did|does|is|are|can|wie|was|warum|wann|welche|welcher|wo|zeig|erklär)(?=\s|$)/;
+const CMD_FROM = /(from|von|aus)\s*$/;
+const CMD_TO = /(to|into|nach|auf)\s*$/;
+const CMD_VIA = /(on|via|with|using|by|in|mit|über|per)\s*$/;
+
+/** Every account the line names, longest name first, with its role from the word before it. */
+function cmdAccounts(s){
+  const accs = accountsOf();
+  const names = [];
+  accs.forEach(a => {
+    const full = String(a.n || "").toLowerCase().trim();
+    if (full) names.push({ id:a.id, w:full });
+    /* "Deutsche Bank" answers to "deutsche" too, if no other account starts so */
+    const first = full.split(/\s+/)[0];
+    if (first && first !== full && first.length >= 4 &&
+        accs.filter(b => String(b.n || "").toLowerCase().split(/\s+/)[0] === first).length === 1)
+      names.push({ id:a.id, w:first });
+  });
+  names.sort((x, y) => y.w.length - x.w.length);
+  const found = [];
+  let rest = s;
+  names.forEach(n => {
+    if (found.some(f => f.id === n.id)) return;
+    const esc = n.w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const re = new RegExp("(^|\\s)" + esc + "(?=\\s|$)");
+    const m = re.exec(rest);
+    if (!m) return;
+    const before = rest.slice(0, m.index);
+    const role = CMD_FROM.test(before) ? "from" : CMD_TO.test(before) ? "to" : "via";
+    /* the account and the little word that led to it both leave the line */
+    const cut = before.replace(role === "from" ? CMD_FROM : role === "to" ? CMD_TO : CMD_VIA, "");
+    rest = cut + " " + rest.slice(m.index + m[0].length);
+    found.push({ id:n.id, role });
+  });
+  return { found, rest: rest.replace(/\s+/g, " ").trim() };
+}
+
+/**
+ * Reads one line from the command box. Returns
+ *   { kind:"ask" }                                  — a question for the helper
+ *   { kind:"entry", txn }                           — complete, ready to save
+ *   { kind:"open", type, amount, date, category, note, account, fromAccount } — needs the sheet
+ */
+function cmdParse(text, today){
+  const raw = String(text || "").trim();
+  const low = " " + raw.toLowerCase().replace(/\s+/g, " ") + " ";
+  if (!raw || CMD_QUESTION.test(low)) return { kind:"ask" };
+  let s = low.trim();
+  let type = null, named = false;
+  CMD_KIND.some(([re, t]) => { if (re.test(s)){ type = t; named = CMD_STRIP.test(s); return true; } return false; });
+  const euros = /€|(^|\s|\d)(euros?|eur)(?=\s|$)/.test(s);
+  if (!type && !euros) return { kind:"ask" };
+  if (named) s = s.replace(CMD_STRIP, " ").trim();
+
+  const acc = cmdAccounts(s);
+  const p = quickParse(acc.rest, today, type || "expense");
+  /* a lone year is a question about it, not an amount: "salary 2026" */
+  if (p.amount && !euros && !named && /^(19|20)\d\d$/.test(String(p.amount / 100)) && !/[.,]/.test(s)) return { kind:"ask" };
+  /* a kind said out loud stands: "exp 25 refund" is still an expense */
+  if (type){ if (p.type !== type) p.category = null; }
+  else type = p.type;
+  if (!p.amount && !named) return { kind:"ask" };
+
+  const fromR = acc.found.find(f => f.role === "from");
+  const toR = acc.found.find(f => f.role === "to");
+  const via = acc.found.find(f => f.role === "via");
+  const def = defaultAccountId();
+  let account = null, fromAccount = null;
+  if (type === "transfer"){
+    fromAccount = (fromR || (toR ? via : null) || {}).id || null;
+    account = (toR || (fromR ? via : null) || {}).id || null;
+    if (!fromAccount && account && def !== account) fromAccount = def;
+    if (!account && fromAccount && def !== fromAccount) account = def;
+  } else {
+    account = (via || fromR || toR || {}).id || def;
+  }
+  let category = null;
+  if (type !== "transfer"){
+    const cats = pickableCats(type);
+    /* nothing said or recognised: Misc for an expense, the sheet's own first
+       choice for income */
+    const fallback = (type === "income" ? ["other_in"] : ["other", "buffer"]).find(id => cats.some(c => c.id === id));
+    category = p.category || fallback || cats[0].id;
+  }
+  const date = p.date || today;
+  const draftish = { type, amount:p.amount, date, category, note:p.note, account, fromAccount };
+  const complete = p.amount > 0 &&
+    (type !== "transfer" || (account && fromAccount && account !== fromAccount));
+  if (!complete) return Object.assign({ kind:"open" }, draftish);
+  return { kind:"entry", txn: {
+    id: uid(), type, amount: p.amount,
+    category: type === "transfer" ? null : category,
+    note: p.note, date, status: "done",
+    account: account || null, fromAccount: type === "transfer" ? fromAccount : null
+  } };
+}
+
+function cmdSaved(t){
+  const head = t.type === "income" ? "Income saved" : t.type === "transfer" ? "Transfer saved" : "Expense saved";
+  const bits = [T(head), fmt(t.amount, t.category)];
+  if (t.note) bits.push(t.note);
+  if (t.type !== "transfer") bits.push(T(catOf(t.category).n));
+  if (t.type === "transfer") bits.push(accountName(t.fromAccount) + " → " + accountName(t.account));
+  else if (t.account) bits.push(accountName(t.account));
+  if (t.date !== todayISO()) bits.push(prettyDate(t.date));
+  return bits.filter(Boolean).join(" · ");
+}
+
+function cmdSubmit(){
+  cmdHelpShow(false);
+  const f = $("#cmdQ");
+  const line = f.value.trim();
+  if (!line) { f.focus(); return; }
+  const r = cmdParse(line, todayISO());
+  if (r.kind === "ask"){
+    f.blur();
+    askOpen();
+    askAnswer(line);
+    return;
+  }
+  f.value = "";
+  f.blur();
+  if (r.kind === "open"){
+    openEntry(null, r.type);
+    if (r.amount) $("#eAmt").value = (r.amount / 100).toFixed(2).replace(".", ",");
+    $("#eNote").value = r.note || "";
+    setDateVal("#eDate", r.date);
+    if (r.category) draft.category = r.category;
+    if (r.account) draft.account = r.account;
+    if (r.fromAccount) draft.fromAccount = r.fromAccount;
+    syncEntryUI();
+    renderAccountFields();
+    quickHint(r.type === "transfer" && r.amount ? "Pick both accounts, then save." : "Add the amount too, e.g. 12,50.");
+    return;
+  }
+  const t = r.txn;
+  userTouched();
+  state.txns.push(t);
+  save();
+  if (periodOf(t.date) !== view) view = periodOf(t.date);
+  render();
+  toast(cmdSaved(t), { label: T("Undo"), run: () => {
+    state.txns = state.txns.filter(x => x !== t);
+    save(); render();
+    toast(T("Entry removed"));
+  } });
+}
+
+/* ---------- the microphone ----------
+   Listens once; what is heard fills the box as it comes, and the last of it
+   is sent. Where the browser has no speech recognition the keyboard's own
+   dictation still works in the box. */
+let cmdRec = null;
+function cmdListen(){
+  const mic = $("#cmdMic");
+  if (!QA_SR){
+    $("#cmdQ").focus();
+    toast(T("Use the microphone on your keyboard to dictate"));
+    return;
+  }
+  if (cmdRec){ try{ cmdRec.stop(); }catch(e){} return; }
+  const r = new QA_SR();
+  r.lang = APP_LANG === "de" ? "de-DE" : (navigator.language || "en-GB");
+  r.interimResults = true;
+  r.maxAlternatives = 1;
+  let sent = false;
+  r.onresult = e => {
+    $("#cmdQ").value = Array.from(e.results).map(x => x[0].transcript).join(" ");
+    if (e.results[e.results.length - 1].isFinal && !sent){ sent = true; try{ r.stop(); }catch(err){} cmdSubmit(); }
+  };
+  r.onerror = e => {
+    if (e.error === "not-allowed" || e.error === "service-not-allowed")
+      toast(T("Microphone not allowed — type the line instead"));
+  };
+  r.onend = () => { cmdRec = null; mic.classList.remove("on"); };
+  cmdRec = r;
+  mic.classList.add("on");
+  try{ r.start(); }
+  catch(e){ cmdRec = null; mic.classList.remove("on"); }
+}
+
+$("#cmdGo").addEventListener("click", cmdSubmit);
+$("#cmdMic").addEventListener("click", cmdListen);
+$("#cmdQ").addEventListener("keydown", e => {
+  if (e.key === "Enter"){ e.preventDefault(); cmdSubmit(); }
+  else if (e.key === "Escape"){ e.target.value = ""; e.target.blur(); }
+});
+function cmdHelpShow(on){
+  const box = $("#cmdHelpBox");
+  if (!box) return;
+  box.hidden = !on;
+  $("#cmdHelp").setAttribute("aria-expanded", String(!!on));
+}
+$("#cmdHelp").addEventListener("click", () => cmdHelpShow($("#cmdHelpBox").hidden));
+$$("#cmdHelpBox .cmd-ex button").forEach(b => b.addEventListener("click", () => {
+  cmdHelpShow(false);
+  $("#cmdQ").value = b.textContent;
+  $("#cmdQ").focus();
+}));
+$("#cmdMore").addEventListener("click", () => { cmdHelpShow(false); askOpen(); });
 
 /* =========================================================================
    REPORTS

@@ -8,6 +8,11 @@ icon beside it — a repair, something that was not there before, or something
 existing made better. Guessing that from the wording alone does not work: “a bar
 fixed along the bottom” is not a bug.
 
+## 5.1.0 — 2026-12-17
+- new: Dashboard command line: type or say one line — exp 25 euro on lidl, income 3200 salary, transfer 200 to cash — and it is saved as paid, dated today, from your first account unless you name another. It sits at the foot of the dashboard beside the +. Anything else is asked of the helper. The ? beside it shows examples.
+- better: The floating Ask bubble is gone; the command line on the dashboard does its job.
+- better: Every dashboard panel starts closed, Health included.
+
 ## 5.0.3 — 2026-12-02
 - better: No-spend and Spending always show, so Health stays the middle chip
 

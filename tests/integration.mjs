@@ -590,6 +590,56 @@ const tests = [
     assert.equal(r.bubbles.notifInfo.tick, false, "the reminders bubble no longer says ticking");
   }},
 
+  { name: "command line: one line adds an expense, income or transfer, or asks a question", async run(pg){
+    const r = await pg.fn(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      __T.useBook();
+      const today = todayISO();
+      const pick = (q) => { const x = cmdParse(q, today); return x.kind === "entry" ? Object.assign({ kind:"entry" }, x.txn) : x; };
+      const out = {
+        lidl: pick("exp 25 euro on lidl"),
+        rewe: pick("expense 12,50 rewe yesterday from cash"),
+        paypal: pick("spent 8,90 dm via paypal"),
+        salary: pick("income 3200 salary"),
+        xfer: pick("transfer 200 from giro to cash"),
+        xferDef: pick("transfer 50 to cash"),
+        xferHalf: pick("transfer 50 to giro"),
+        noAmt: pick("exp lidl"),
+        q1: pick("salary for Aug").kind,
+        q2: pick("how much did I spend in 2026").kind,
+        q3: pick("expenses 2026").kind,
+        q4: pick("what is my balance?").kind,
+        euroOnly: pick("25 euro lidl")
+      };
+      /* through the box: saved, then undone */
+      const n0 = state.txns.length;
+      document.querySelector("#cmdQ").value = "exp 25 euro on lidl";
+      document.querySelector("#cmdGo").click(); await wait(30);
+      out.added = state.txns.length - n0;
+      out.cleared = document.querySelector("#cmdQ").value;
+      out.toast = document.querySelector("#toast").textContent;
+      document.querySelector("#toast .toast-act").click(); await wait(30);
+      out.undone = state.txns.length - n0;
+      __T.restore();
+      return out;
+    });
+    const has = (o, want) => Object.entries(want).forEach(([k, v]) => assert.equal(o[k], v, k + " of " + JSON.stringify(o)));
+    has(r.lidl, { kind:"entry", type:"expense", amount:2500, category:"groceries_de", note:"Lidl", date:"2026-10-14", status:"done", account:"a1", fromAccount:null });
+    has(r.rewe, { kind:"entry", type:"expense", amount:1250, category:"groceries_de", date:"2026-10-13", account:"a2" });
+    has(r.paypal, { kind:"entry", type:"expense", amount:890, category:"groceries_de", account:"a3" });
+    has(r.salary, { kind:"entry", type:"income", amount:320000, category:"salary", account:"a1" });
+    has(r.xfer, { kind:"entry", type:"transfer", amount:20000, category:null, fromAccount:"a1", account:"a2" });
+    has(r.xferDef, { kind:"entry", type:"transfer", fromAccount:"a1", account:"a2" });
+    has(r.xferHalf, { kind:"open", type:"transfer", amount:5000, account:"a1" });
+    has(r.noAmt, { kind:"open", type:"expense", amount:null });
+    assert.equal(r.q1, "ask"); assert.equal(r.q2, "ask"); assert.equal(r.q3, "ask"); assert.equal(r.q4, "ask");
+    has(r.euroOnly, { kind:"entry", type:"expense", amount:2500, category:"groceries_de" });
+    assert.equal(r.added, 1, "the box saves it");
+    assert.equal(r.cleared, "", "and empties itself");
+    assert.match(r.toast, /Expense saved/);
+    assert.equal(r.undone, 0, "Undo takes it back");
+  }},
+
   { name: "undo: a swiped delete comes back where it was, a swiped payment goes back to planned", async run(pg){
     const r = await pg.fn(async () => {
       const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -916,7 +966,7 @@ const tests = [
     assert.equal(r.back, true, "the editor's back arrow returns here");
   }},
 
-  { name: "dashboard: Health is the middle of five chips in every period and opens with the app", async run(pg){
+  { name: "dashboard: Health is the middle of five chips in every period, and every panel starts closed", async run(pg){
     const r = await pg.fn(async () => {
       const wait = ms => new Promise(r => setTimeout(r, ms));
       const $q = s => document.querySelector(s);
@@ -936,8 +986,10 @@ const tests = [
         shown: $q("#viewDash .monthstrip-wrap").classList.contains("dash-on")
       };
       dashToggle("health"); await wait(30);
-      out.closed = !$q('#dashBar .dchip[data-k="health"]').getAttribute("aria-expanded").includes("true");
+      out.opened = $q('#dashBar .dchip[data-k="health"]').getAttribute("aria-expanded") === "true" &&
+                   $q("#viewDash .monthstrip-wrap").classList.contains("dash-on");
       dashToggle("health"); await wait(30);
+      out.closed = !$q('#dashBar .dchip[data-k="health"]').getAttribute("aria-expanded").includes("true");
       __T.restore();
       return out;
     });
@@ -946,11 +998,12 @@ const tests = [
     assert.equal(r.future.count, "0");
     assert.equal(r.future.spendEmpty, "Nothing spent in this period.");
     assert.ok(r.future.allToCome, "every dot of a future period is still to come");
-    assert.equal(r.initial, "health", "Health is the panel open on load");
+    assert.equal(r.initial, null, "no panel is open on load, Health included");
     assert.deepEqual(r.keys, ["flow", "budget", "health", "nospend", "spend"], "five chips, Health in the middle");
-    assert.deepEqual(r.open, ["health"]);
-    assert.ok(r.shown, "its panel is shown");
-    assert.ok(r.closed, "and it still closes with a tap");
+    assert.deepEqual(r.open, []);
+    assert.ok(!r.shown, "the Health panel is folded away");
+    assert.ok(r.opened, "a tap opens it");
+    assert.ok(r.closed, "and another closes it");
   }},
 
   { name: "status words follow the kind: Paid, Received, Transferred — sheet, save button, badge and swipe", async run(pg){
