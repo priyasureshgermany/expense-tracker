@@ -508,7 +508,13 @@ button.tile:hover .tile-go{color:var(--accent)}
 #viewDash .statement{margin-top:calc(12px + var(--dash-gap, 0px));padding-top:calc(14px + var(--dash-pad, 0px));padding-bottom:calc(14px + var(--dash-pad, 0px))}
 #viewDash .dashbar{margin-top:calc(12px + var(--dash-gap, 0px))}
 #viewDash .dchip{padding-top:calc(9px + var(--dash-chip, 0px) / 2);padding-bottom:calc(8px + var(--dash-chip, 0px) / 2)}
-html.dash-fit, html.dash-fit body{overflow:hidden;overscroll-behavior:none}
+/* Held still by its size, not by switching scrolling off: a dashboard that
+   fits is exactly one screen tall, so there is nothing to scroll, and only the
+   rubber band is stopped. overflow:hidden on the page did the same on paper,
+   but on an iPhone home-screen app it made iOS size the screen short at start
+   — a strip left at the foot of every full-screen layer, the lock and welcome
+   screens included, until the page next changed. */
+html.dash-fit, html.dash-fit body{overscroll-behavior-y:none}
 .bc-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:11px}
 .bc-t{font-size:12.5px;font-weight:600;color:var(--ink)}
 /* An action of the panel rather than a word tucked in its corner — and one
@@ -8001,7 +8007,7 @@ if (APP_LANG === "de"){
 
 /* Both lines are rewritten by tools/bump-version.mjs on every release —
    edit the scheme there, not here. */
-const APP_VERSION = "5.1.7";
+const APP_VERSION = "5.1.8";
 const APP_BUILT = "2026-12-18";
 
 const KEY = "panappai.v1";
@@ -11527,7 +11533,7 @@ function dashFill(){
   const read = k => parseFloat(root.style.getPropertyValue(k)) || 0;
   const cur = { gap: read("--dash-gap"), pad: read("--dash-pad"), chip: read("--dash-chip") };
   let next = { gap:0, pad:0, chip:0 };
-  let fits = false;
+  let fits = false, target = null, lastEl = null;
   if (want){
     const { h } = dashScreenH();
     const barTop = h - (tabbarH() + 10) - 56;          /* the bar is 56 tall, 10 off the tab bar */
@@ -11542,12 +11548,18 @@ function dashFill(){
       /* 14 above the bar: the page's own foot room is 150, the bar and its offset 136 */
       let free = Math.floor(barTop - end - 14);
       fits = free >= 0;
+      lastEl = last;
       if (free > 0){
         /* every gap the same, the one above the line included, up to 8px more */
         next.gap = Math.min(8, Math.floor((free + 2) / (nGap + 1)));
         free -= (nGap + 1) * next.gap;
         if (free > 0 && bar){ next.chip = Math.min(20, Math.floor(free / 3)); free -= next.chip; }
-        if (free > 0 && nPad){ next.pad = Math.floor(free / nPad); }
+        if (free > 0 && nPad){ next.pad = Math.floor(free / nPad); free -= nPad * next.pad; }
+        /* the odd pixels the shares leave go to the chips, so the gap above
+           the line stays the same as the others */
+        if (free > 0 && bar) next.chip += free;
+        /* where the cards should end: as far above the line as they are apart */
+        target = barTop - 14 - next.gap;
       }
     }
   }
@@ -11569,6 +11581,17 @@ function dashFill(){
   root.style.setProperty("--dash-gap", next.gap + "px");
   root.style.setProperty("--dash-pad", next.pad + "px");
   root.style.setProperty("--dash-chip", next.chip + "px");
+  /* Checked, not trusted: measure where the cards now end and take any
+     difference up in the chips, once, in this same step. */
+  if (target !== null && lastEl && bar){
+    const now = lastEl.getBoundingClientRect().bottom - document.documentElement.getBoundingClientRect().top;
+    const err = Math.round(target - now);
+    if (err && next.chip + err >= 0){
+      next.chip += err;
+      root.style.setProperty("--dash-chip", next.chip + "px");
+      dashState = JSON.stringify(next);
+    }
+  }
 }
 function dockLift(){ dashFill(); }
 /* a turn of the phone or a new window size, not the bars sliding: only a
@@ -11591,6 +11614,12 @@ if (window.ResizeObserver){
   let busy = false;
   const ro = new ResizeObserver(() => { if (busy) return; busy = true; requestAnimationFrame(() => { busy = false; dashFill(); }); });
   [...$("#viewDash").children].forEach(c => ro.observe(c));
+  /* and what sits above it: the header's greeting comes and goes, and the
+     whole dashboard moves up or down with it without changing size itself.
+     Unwatched, that left a strip under the cards until the page next changed. */
+  const top = $(".topbar"), nav = $(".monthbar");
+  if (top) ro.observe(top);
+  if (nav) ro.observe(nav);
 }
 /** Opens one panel under the bar, or closes it if it is the one open. */
 function dashToggle(key){
