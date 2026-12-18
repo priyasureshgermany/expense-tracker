@@ -8,6 +8,10 @@ icon beside it — a repair, something that was not there before, or something
 existing made better. Guessing that from the wording alone does not work: “a bar
 fixed along the bottom” is not a bug.
 
+## 5.1.8 — 2026-12-18
+- fix: No strip left at the foot of the screen on an iPhone home-screen app, the lock and welcome screens included: the dashboard is no longer held still by switching scrolling off, which made iOS size the screen short at start
+- fix: The dashboard re-fits when the header's greeting comes or goes, so no gap opens under the cards until you switch tabs
+
 ## 5.1.7 — 2026-12-18
 - fix: The tab bar is no longer tall with empty space under it on phones with a home bar, and the command line, the + and the toast now stand on its real height — 10px clear of it, the same on every phone
 

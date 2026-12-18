@@ -708,7 +708,7 @@ const tests = [
       const spreadOf = () => v("--dash-gap") + v("--dash-pad") + v("--dash-chip");
       /* taller than the screen, with the balance line on: nothing shared out, the page scrolls */
       const tall = { spread: spreadOf(), scrolls: document.scrollingElement.scrollHeight > innerHeight };
-      state.balLine = false; render(); shorten(); await wait(30);
+      state.balLine = false; render(); shorten(); await wait(500);   /* the smooth scroll back to the top settles */
       const last = () => [...document.querySelectorAll("#viewDash > *")].filter(e => e.offsetHeight).pop();
       const gap = () => Math.round($q("#cmdDock").getBoundingClientRect().top - last().getBoundingClientRect().bottom);
       const sp = spreadOf();
