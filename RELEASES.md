@@ -8,6 +8,9 @@ icon beside it — a repair, something that was not there before, or something
 existing made better. Guessing that from the wording alone does not work: “a bar
 fixed along the bottom” is not a bug.
 
+## 5.1.10 — 2026-12-18
+- fix: iPhone: tapping the command line or any text box no longer zooms the app in and leaves it stretched past the screen after the keyboard closes; the dashboard also settles back in place when the keyboard goes
+
 ## 5.1.9 — 2026-12-18
 - fix: iPhone home-screen app: no strip under the tab bar, the lock screen or the welcome screen. iOS laid out a page no taller than the screen one status bar short; the page is now always that much taller, and on the dashboard that extra cannot be scrolled
 - fix: The dashboard checks where its cards end every time it fits itself, so no strip opens under them however the page above changes

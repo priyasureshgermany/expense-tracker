@@ -11,6 +11,19 @@ try{ if (localStorage.getItem("panappai.lock.enabled") === "1") document.documen
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+Tamil:wght@500;600;700&display=swap">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>
+/* iPhone and iPad only: tapping a text box smaller than 16px makes iOS zoom the
+   page in, and after the keyboard closes it often stays zoomed — the whole app
+   a little stretched past the screen. A maximum scale of 1 stops that zoom on
+   focus; iOS still lets you pinch-zoom yourself, so nothing is taken away.
+   Elsewhere (Android) the same setting would block pinch-zoom, so it is not set. */
+(function(){
+  var iOS = /iP(hone|od|ad)/.test(navigator.platform) || (navigator.userAgent.indexOf("Mac") > -1 && "ontouchend" in document);
+  if (!iOS) return;
+  var m = document.querySelector('meta[name="viewport"]');
+  if (m) m.setAttribute("content", "width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover");
+})();
+</script>
 
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-512.png" sizes="512x512" type="image/png">
@@ -8017,7 +8030,7 @@ if (APP_LANG === "de"){
 
 /* Both lines are rewritten by tools/bump-version.mjs on every release —
    edit the scheme there, not here. */
-const APP_VERSION = "5.1.9";
+const APP_VERSION = "5.1.10";
 const APP_BUILT = "2026-12-18";
 
 const KEY = "panappai.v1";
@@ -11638,6 +11651,18 @@ document.addEventListener("touchmove", e => {
   }
   if (e.cancelable) e.preventDefault();
 }, { passive:false });
+/* the keyboard closing: put the dashboard back where it was, fitted again for
+   the screen it now has (the resize while typing was set aside) */
+document.addEventListener("focusout", e => {
+  if (!e.target || !e.target.matches || !e.target.matches("input, textarea, select")) return;
+  setTimeout(() => {
+    const a = document.activeElement;
+    if (a && a.matches && a.matches("input, textarea, select")) return;   /* moved to another box */
+    dashState = "";
+    dashFill();
+    if (document.documentElement.classList.contains("dash-fit") && scrollY) scrollTo({ top: 0, behavior: "instant" });
+  }, 120);
+});
 addEventListener("scroll", () => {
   /* and if something still moved it (a keyboard closing), it goes back */
   if (document.documentElement.classList.contains("dash-fit") && scrollY && !document.activeElement.matches("input, textarea")){
