@@ -8,6 +8,9 @@ icon beside it — a repair, something that was not there before, or something
 existing made better. Guessing that from the wording alone does not work: “a bar
 fixed along the bottom” is not a bug.
 
+## 5.1.7 — 2026-12-18
+- fix: The tab bar is no longer tall with empty space under it on phones with a home bar, and the command line, the + and the toast now stand on its real height — 10px clear of it, the same on every phone
+
 ## 5.1.6 — 2026-12-17
 - fix: Dashboard: a swipe no longer opens a gap between the chips and the command line — a dashboard that fits on the screen is held still, and its spacing follows the screen as the browser's bars come and go
 
