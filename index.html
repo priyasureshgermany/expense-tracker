@@ -1829,10 +1829,17 @@ div.rp-rem:hover{background:none}
 .empty p{margin:0;font-size:13px;line-height:1.55;max-width:31ch;margin-inline:auto}
 
 /* ---------- Bottom bar ---------- */
+/* Everything that floats above the tab bar — the command line, the +, the
+   arrow that brings the + back, the toast — stands on the tab bar's real
+   height, measured into --tabbar-h, so on a phone with a home bar it sits as
+   close to it as on one without. The value here is only the first guess. */
+:root{ --tabbar-h: calc(62px + max(8px, env(safe-area-inset-bottom) - 12px)); }
 /* Clears the fixed tab bar plus the FAB sitting above it. */
-.spacer{height:calc(104px + env(safe-area-inset-bottom))}
-/* the docked command line sits over the foot of the dashboard: leave room so the last panel scrolls clear of it */
-body:has(#cmdDock:not([hidden])) .spacer{height:calc(150px + env(safe-area-inset-bottom))}
+.spacer{height:calc(var(--tabbar-h) + 24px)}
+/* the docked command line sits over the foot of the dashboard: leave room so
+   the last panel scrolls clear of it — the bar's 10px off the tab bar, its
+   56px, and 14px clear above it */
+body:has(#cmdDock:not([hidden])) .spacer{height:calc(var(--tabbar-h) + 80px)}
 /* The calculator is measured to the viewport and keeps its own room for the
    bar, so the spacer would only give the page 104px to slide — and sliding is
    what puts the keys back out of reach. */
@@ -1846,7 +1853,8 @@ body:has(#cmdDock:not([hidden])) .spacer{height:calc(150px + env(safe-area-inset
      the touch targets, which stay the full width of their column */
   background:var(--surface);
   border-top:1px solid var(--line);
-  padding:8px 6px calc(10px + env(safe-area-inset-bottom));
+  /* the home bar's strip is mostly empty glass: the labels may sit 12px into it */
+  padding:6px 6px max(8px, calc(env(safe-area-inset-bottom) - 12px));
   box-shadow:0 -1px 0 rgba(15,25,34,.04), 0 -10px 30px rgba(15,25,34,.06);
 }
 .tabbar-5{grid-template-columns:repeat(5,1fr);column-gap:2px}
@@ -1857,12 +1865,12 @@ body:has(#cmdDock:not([hidden])) .spacer{height:calc(150px + env(safe-area-inset
    neighbour's. */
 .tabbar-5 button{
   display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
-  gap:3px;padding:6px 3px;min-width:0;width:100%;
+  gap:3px;padding:4px 3px 2px;min-width:0;width:100%;
 }
 .tabbar-5 button > svg{flex:none}
 .tabbar-5 .tb-lab{
   display:flex;align-items:center;justify-content:center;text-align:center;
-  height:26px;width:100%;min-width:0;overflow:hidden;
+  height:22px;width:100%;min-width:0;overflow:hidden;
   font-size:9px;line-height:1.2;overflow-wrap:anywhere;
 }
 @supports (backdrop-filter:blur(20px)){
@@ -2125,8 +2133,8 @@ body:has(#cmdDock:not([hidden])) .spacer{height:calc(150px + env(safe-area-inset
 }
 /* each sits where its own control sat, so bringing it back lands it under the
    thumb: the bubble is 46px tall on an 80px offset, the + is 56px */
-.edgetab.left{bottom:calc(82px + env(safe-area-inset-bottom))}
-.edgetab.right{bottom:calc(87px + env(safe-area-inset-bottom) + var(--dock-lift, 0px));transition:opacity .15s, bottom .25s ease}
+.edgetab.left{bottom:calc(var(--tabbar-h) + 12px)}
+.edgetab.right{bottom:calc(var(--tabbar-h) + 17px + var(--dock-lift, 0px));transition:opacity .15s, bottom .25s ease}
 @supports (backdrop-filter:blur(8px)){
   .edgetab{background:color-mix(in srgb, var(--surface) 62%, transparent);backdrop-filter:blur(8px)}
 }
@@ -2158,7 +2166,7 @@ html.fab-tucked .fabmenu{display:none}
   left:max(18px, calc(50vw - var(--shell)/2 + 18px));
   /* the + is 56px wide: leave a clear 20px between the bar and it */
   right:calc(max(18px, calc(50vw - var(--shell)/2 + 18px)) + 76px);
-  bottom:calc(80px + env(safe-area-inset-bottom) + var(--dock-lift, 0px));
+  bottom:calc(var(--tabbar-h) + 10px + var(--dock-lift, 0px));
   display:flex;flex-direction:column;gap:8px;
   transition:right .3s cubic-bezier(.2,.7,.3,1), bottom .25s ease;
 }
@@ -2166,7 +2174,7 @@ html.fab-tucked .fabmenu{display:none}
 /* With a panel open the bar steps aside, so the panel has the screen to
    itself; closing the panel brings it back. */
 html.dash-panel-open .cmddock{display:none}
-html.dash-panel-open body .spacer{height:calc(104px + env(safe-area-inset-bottom))}
+html.dash-panel-open body .spacer{height:calc(var(--tabbar-h) + 24px)}
 /* tucked: the bar runs on, but stops short of the 17px edge tab that brings
    the + back, so the two never touch */
 html.fab-tucked .cmddock{right:max(30px, calc(50vw - var(--shell)/2 + 30px))}
@@ -2414,7 +2422,7 @@ html.fab-tucked .cmddock{right:max(30px, calc(50vw - var(--shell)/2 + 30px))}
 .fabwrap{
   position:fixed;z-index:29;
   right:max(18px, calc(50vw - var(--shell)/2 + 18px));
-  bottom:calc(80px + env(safe-area-inset-bottom) + var(--dock-lift, 0px));
+  bottom:calc(var(--tabbar-h) + 10px + var(--dock-lift, 0px));
   display:flex;flex-direction:column;align-items:flex-end;gap:10px;
   /* The wrapper is only a column holding the + and the menu that slides out of
      it, and the closed menu is kept in the layout so it can slide rather than
@@ -3299,7 +3307,7 @@ textarea.inp{resize:vertical;min-height:76px;font-size:12.5px;font-family:var(--
 .sheetfab svg{width:24px;height:24px}
 
 .toast{
-  position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));
+  position:fixed;left:50%;bottom:calc(var(--tabbar-h) + 26px);
   /* above the lock screen, which is 500: a message raised while locked was
      drawn underneath it, so anything said there simply never arrived */
   transform:translate(-50%,14px);z-index:700;
@@ -3677,7 +3685,7 @@ textarea.inp{resize:vertical;min-height:76px;font-size:12.5px;font-family:var(--
   overflow-y:auto;
 }
 .calc-top{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px}
-.calc-foot{flex:none;padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+.calc-foot{flex:none;padding-bottom:calc(var(--tabbar-h) + 22px)}
 .calc-out{
   background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);
   padding:16px 16px 14px;text-align:right;overflow:hidden;
@@ -7993,8 +8001,8 @@ if (APP_LANG === "de"){
 
 /* Both lines are rewritten by tools/bump-version.mjs on every release —
    edit the scheme there, not here. */
-const APP_VERSION = "5.1.6";
-const APP_BUILT = "2026-12-17";
+const APP_VERSION = "5.1.7";
+const APP_BUILT = "2026-12-18";
 
 const KEY = "panappai.v1";
 const THEME_KEY = "panappai.theme";
@@ -11497,7 +11505,18 @@ function dashScreenH(){
      cannot slide the browser's bars, so following them cannot loop */
   return { h: innerHeight, safe };
 }
+/* the tab bar's height as drawn, into --tabbar-h for everything standing on it */
+function tabbarH(){
+  const t = $("#viewTog");
+  return t && t.offsetHeight ? t.offsetHeight : 72;
+}
+function tabbarMeasure(){
+  const h = tabbarH() + "px";
+  const root = document.documentElement;
+  if (root.style.getPropertyValue("--tabbar-h") !== h) root.style.setProperty("--tabbar-h", h);
+}
 function dashFill(){
+  tabbarMeasure();
   const root = document.documentElement;
   const dash = $("#viewDash"), dock = $("#cmdDock");
   if (!dash) return;
@@ -11510,8 +11529,8 @@ function dashFill(){
   let next = { gap:0, pad:0, chip:0 };
   let fits = false;
   if (want){
-    const { h, safe } = dashScreenH();
-    const barTop = h - (80 + safe) - 56;               /* the bar is 56 tall, 80 up */
+    const { h } = dashScreenH();
+    const barTop = h - (tabbarH() + 10) - 56;          /* the bar is 56 tall, 10 off the tab bar */
     const kids = [...dash.children].filter(e => e.offsetHeight);
     const last = kids[kids.length - 1];
     if (last){
@@ -11564,7 +11583,10 @@ addEventListener("resize", () => {
   dashRz = true;
   requestAnimationFrame(() => { dashRz = false; dashFill(); });
 }, { passive:true });
+tabbarMeasure();
 if (window.ResizeObserver){
+  /* the tab bar's own height: a font arriving, a label wrapping */
+  new ResizeObserver(() => { tabbarMeasure(); dashState = ""; dashFill(); }).observe($("#viewTog"));
   /* the content changing size: a banner, a chart, a panel */
   let busy = false;
   const ro = new ResizeObserver(() => { if (busy) return; busy = true; requestAnimationFrame(() => { busy = false; dashFill(); }); });
