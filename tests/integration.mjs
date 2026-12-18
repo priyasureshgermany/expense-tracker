@@ -709,6 +709,18 @@ const tests = [
       /* taller than the screen, with the balance line on: nothing shared out, the page scrolls */
       const tall = { spread: spreadOf(), scrolls: document.scrollingElement.scrollHeight > innerHeight };
       state.balLine = false; render(); shorten(); await wait(500);   /* the smooth scroll back to the top settles */
+      /* the fit follows the page a frame later: measure once it has held still
+         for a few frames, as a person looking at it would */
+      const settled = async () => {
+        const frame = () => new Promise(r => requestAnimationFrame(() => r()));
+        let prev = null, same = 0;
+        for (let i = 0; i < 60 && same < 4; i++){
+          await frame();
+          const g = Math.round($q("#cmdDock").getBoundingClientRect().top - [...document.querySelectorAll("#viewDash > *")].filter(e => e.offsetHeight).pop().getBoundingClientRect().bottom);
+          same = g === prev ? same + 1 : 0; prev = g;
+        }
+      };
+      await settled();
       const last = () => [...document.querySelectorAll("#viewDash > *")].filter(e => e.offsetHeight).pop();
       const gap = () => Math.round($q("#cmdDock").getBoundingClientRect().top - last().getBoundingClientRect().bottom);
       const sp = spreadOf();
@@ -723,6 +735,7 @@ const tests = [
       out.released = !document.documentElement.classList.contains("dash-fit");
       out.panelHides = getComputedStyle($q("#cmdDock")).display === "none" && spreadOf() === 0;
       dashToggle("health"); await wait(400);     /* the panel's smooth scroll settles first */
+      await settled();
       /* the spacing is back, and the dashboard again ends just above the line */
       out.back = spreadOf() > 0 && Math.abs(gap() - (12 + v("--dash-gap"))) <= 5 && document.scrollingElement.scrollHeight <= innerHeight;
       out.loose = v("--dash-gap") <= 8;
