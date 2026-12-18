@@ -8,6 +8,10 @@ icon beside it — a repair, something that was not there before, or something
 existing made better. Guessing that from the wording alone does not work: “a bar
 fixed along the bottom” is not a bug.
 
+## 5.1.9 — 2026-12-18
+- fix: iPhone home-screen app: no strip under the tab bar, the lock screen or the welcome screen. iOS laid out a page no taller than the screen one status bar short; the page is now always that much taller, and on the dashboard that extra cannot be scrolled
+- fix: The dashboard checks where its cards end every time it fits itself, so no strip opens under them however the page above changes
+
 ## 5.1.8 — 2026-12-18
 - fix: No strip left at the foot of the screen on an iPhone home-screen app, the lock and welcome screens included: the dashboard is no longer held still by switching scrolling off, which made iOS size the screen short at start
 - fix: The dashboard re-fits when the header's greeting comes or goes, so no gap opens under the cards until you switch tabs
