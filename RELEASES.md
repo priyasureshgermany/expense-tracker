@@ -8,6 +8,9 @@ icon beside it — a repair, something that was not there before, or something
 existing made better. Guessing that from the wording alone does not work: “a bar
 fixed along the bottom” is not a bug.
 
+## 5.1.15 — 2026-12-19
+- better: Setting a swipe pattern takes one swipe: swipe once, then the same way again to confirm — no Done to tap. A pattern set before (4 swipes) stays until you change it
+
 ## 5.1.14 — 2026-12-19
 - better: Swipe to unlock: one swipe is enough — set a single swipe, up, down, left or right, and that swipe opens the app. A one-swipe pattern gets two wrong tries before the PIN is wanted
 

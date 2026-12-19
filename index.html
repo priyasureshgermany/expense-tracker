@@ -6384,9 +6384,9 @@ const I18N_DE = {
 "Helper": "Helfer",
 "Edit it": "Bearbeiten",
 "Unlock with your swipe pattern": "Mit deinem Wischmuster entsperren",
-"Swipe a new pattern across the keypad — one swipe is enough": "Wische ein neues Muster über das Tastenfeld – eine Wischbewegung reicht",
+"Swipe once across the keypad, in the direction you want": "Wische einmal über das Tastenfeld, in die Richtung, die du willst",
 "Swipe your pattern across the keypad": "Wische dein Muster über das Tastenfeld",
-"Swipe the same pattern again": "Wische dasselbe Muster noch einmal",
+"Swipe the same way again to confirm": "Wische zur Bestätigung noch einmal in dieselbe Richtung",
 "Too many wrong patterns — enter your PIN. Swipe works again after that.": "Zu viele falsche Muster – gib deine PIN ein. Danach funktioniert Wischen wieder.",
 "Not that pattern — try again": "Nicht dieses Muster – versuch es noch einmal",
 "left": "übrig",
@@ -8094,7 +8094,7 @@ if (APP_LANG === "de"){
 
 /* Both lines are rewritten by tools/bump-version.mjs on every release —
    edit the scheme there, not here. */
-const APP_VERSION = "5.1.14";
+const APP_VERSION = "5.1.15";
 const APP_BUILT = "2026-12-19";
 
 const KEY = "panappai.v1";
@@ -18119,8 +18119,8 @@ function lswSetup(step){
   $("#lockCancel").hidden = true;
   $("#lsActs").hidden = false;
   $("#lockSub").textContent = step === "setup1"
-    ? "Swipe a new pattern across the keypad — one swipe is enough"
-    : "Swipe the same pattern again";
+    ? "Swipe once across the keypad, in the direction you want"
+    : "Swipe the same way again to confirm";
   lswKeyShow();
   lswRender();
 }
@@ -18168,7 +18168,8 @@ async function lswAdd(dir){
       }
     }, 380);
   } else if (swMode === "setup1"){
-    if (swBuf.length >= SWIPE_MAX) lswNext();
+    /* one swipe is the pattern: straight on to confirming it, nothing to tap */
+    lswNext();
   } else if (swMode === "setup2"){
     if (swBuf.length < swFirst.length) return;
     if (swBuf === swFirst){
