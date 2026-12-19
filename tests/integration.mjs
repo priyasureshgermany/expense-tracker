@@ -1556,7 +1556,10 @@ tests.push({ name: "swipe to unlock: set with the PIN and twice, opens the lock 
 
     /* no pattern yet: no key on the lock screen, and Settings offers to set one */
     lockOpenUnlock();
-    out.keyBefore = !$q("#lockSwipeKey").hidden;
+    out.keyBefore = !$q("#lockSwipeKey").classList.contains("off");
+    /* with no pattern the key is invisible but keeps its slot: 0 under 8, ⌫ under 9 */
+    const col = k => Math.round($q('#lockPad button[data-k="' + k + '"]').getBoundingClientRect().left);
+    out.columns = col("0") === col("8") && col("back") === col("9");
     unlockApp();
     openSettings(); await wait(100); renderLockSettings();
     out.offered = !$q("#lockSwipeWrap").hidden && $q("#lockSwipeSet").textContent;
@@ -1583,7 +1586,7 @@ tests.push({ name: "swipe to unlock: set with the PIN and twice, opens the lock 
 
     /* the lock screen: the key, a wrong pattern, then the right one */
     lockOpenUnlock();
-    out.keyAfter = !$q("#lockSwipeKey").hidden;
+    out.keyAfter = !$q("#lockSwipeKey").classList.contains("off");
     $q("#lockSwipeKey").click();
     await swipe("DDDD"); await wait(450);
     out.wrongStays = locked() && lswFails() === 1;
@@ -1593,17 +1596,17 @@ tests.push({ name: "swipe to unlock: set with the PIN and twice, opens the lock 
     /* five wrong put the key away; the PIN brings it back */
     lockOpenUnlock(); $q("#lockSwipeKey").click();
     for (let i = 0; i < 5; i++){ await swipe("RRRR"); await wait(420); }
-    out.awayAfter5 = !$q("#lockPad").hidden && $q("#lockSwipeKey").hidden && lswFails() === 5;
+    out.awayAfter5 = !$q("#lockPad").hidden && $q("#lockSwipeKey").classList.contains("off") && lswFails() === 5;
     lswOpen("unlock");
     out.cannotForce = $q("#lockSwipe").hidden;
     await pin("2468");
     lockOpenUnlock();
-    out.backAfterPin = !$q("#lockSwipeKey").hidden;
+    out.backAfterPin = !$q("#lockSwipeKey").classList.contains("off");
     unlockApp();
 
     /* a confirmation still wants the PIN, not a swipe */
     lockConfirm("Delete everything");
-    out.confirmNoKey = $q("#lockSwipeKey").hidden;
+    out.confirmNoKey = $q("#lockSwipeKey").classList.contains("off");
     lockConfirmEnd(false);
 
     /* turning the lock off forgets the pattern too */
@@ -1615,7 +1618,7 @@ tests.push({ name: "swipe to unlock: set with the PIN and twice, opens the lock 
     return out;
   });
   assert.deepEqual(r, {
-    keyBefore:false, offered:"Set a swipe pattern", asksPin:true, padOpen:true,
+    keyBefore:false, columns:true, offered:"Set a swipe pattern", asksPin:true, padOpen:true,
     tooShortDone:false, doneAt4:true, mismatchBack:"Swipe a new pattern — 4 to 8 swipes",
     saved:true, plain:false, changeBtn:"Change swipe pattern",
     keyAfter:true, wrongStays:true, rightOpens:true,

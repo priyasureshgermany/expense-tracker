@@ -3840,8 +3840,11 @@ html.locked #lockScreen::before{
 .lock-recover[hidden]{display:none}
 .lr-in[hidden]{display:none}
 .lock-pad[hidden],.lock-dots[hidden]{display:none}
-/* the swipe key keeps its slot in the grid even when there is no pattern yet */
-.lock-pad button.lk-swipe[hidden]{display:flex;visibility:hidden}
+/* With no pattern the swipe key is "off", not hidden: [hidden] takes an element
+   out of the grid altogether (and the app's own [hidden] rule wins over any
+   other), which slid 0 and backspace one place to the left. Off keeps its
+   slot, invisible and out of reach. */
+.lock-pad button.lk-swipe.off{visibility:hidden;pointer-events:none}
 .lock-pad button.lk-swipe svg{width:26px;height:26px}
 .lock-swipe{width:100%;max-width:240px;display:flex;flex-direction:column;align-items:center;gap:14px}
 .lock-swipe[hidden]{display:none}
@@ -4067,7 +4070,7 @@ html.locked #lockScreen::before{
       <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button>
       <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button>
       <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button>
-      <button type="button" data-k="swipe" class="lk-swipe" id="lockSwipeKey" aria-label="Unlock with your swipe pattern" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.2 7.4A7.5 7.5 0 0 1 19.5 12v1.2"/><path d="M4.6 10.6a7.6 7.6 0 0 0-.1 1.4v2.4"/><path d="M8.3 19.6A12 12 0 0 1 7.5 15v-3a4.5 4.5 0 0 1 9 0v1.5"/><path d="M12 12v3.5a8.6 8.6 0 0 0 1.4 4.6"/><path d="M16.5 16.6a12.4 12.4 0 0 1-.6 3.4"/><path d="M19.3 16.4a15.5 15.5 0 0 1-.8 2.6"/><path d="M9.2 4.3A7.5 7.5 0 0 1 16.6 5"/></svg></button><button type="button" data-k="0">0</button>
+      <button type="button" data-k="swipe" class="lk-swipe off" id="lockSwipeKey" aria-label="Unlock with your swipe pattern" aria-hidden="true" tabindex="-1" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.2 7.4A7.5 7.5 0 0 1 19.5 12v1.2"/><path d="M4.6 10.6a7.6 7.6 0 0 0-.1 1.4v2.4"/><path d="M8.3 19.6A12 12 0 0 1 7.5 15v-3a4.5 4.5 0 0 1 9 0v1.5"/><path d="M12 12v3.5a8.6 8.6 0 0 0 1.4 4.6"/><path d="M16.5 16.6a12.4 12.4 0 0 1-.6 3.4"/><path d="M19.3 16.4a15.5 15.5 0 0 1-.8 2.6"/><path d="M9.2 4.3A7.5 7.5 0 0 1 16.6 5"/></svg></button><button type="button" data-k="0">0</button>
       <button type="button" data-k="back" aria-label="Backspace">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4H8l-6 8 6 8h13a2 2 0 002-2V6a2 2 0 00-2-2z"/><path d="M18 9l-6 6M12 9l6 6"/></svg>
       </button>
@@ -8107,7 +8110,7 @@ if (APP_LANG === "de"){
 
 /* Both lines are rewritten by tools/bump-version.mjs on every release —
    edit the scheme there, not here. */
-const APP_VERSION = "5.1.11";
+const APP_VERSION = "5.1.12";
 const APP_BUILT = "2026-12-19";
 
 const KEY = "panappai.v1";
@@ -18071,7 +18074,11 @@ let swBuf = "", swFirst = "";
 function lswKeyShow(){
   const k = $("#lockSwipeKey");
   if (!k) return;
-  k.hidden = !(lockMode === "unlock" && lockKind() === "pin" && lswSaved() && lswFails() < SWIPE_TRIES);
+  const on = !!(lockMode === "unlock" && lockKind() === "pin" && lswSaved() && lswFails() < SWIPE_TRIES);
+  k.classList.toggle("off", !on);
+  k.disabled = !on;
+  k.tabIndex = on ? 0 : -1;
+  if (on) k.removeAttribute("aria-hidden"); else k.setAttribute("aria-hidden", "true");
 }
 function lswRender(){
   const d = $("#lsDots");
