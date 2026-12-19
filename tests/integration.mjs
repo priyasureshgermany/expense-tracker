@@ -1540,6 +1540,90 @@ tests.push({ name: "no-spend dots: tapping a day shows its date, what was spent 
   assert.equal(r.future, "Still to come");
 }});
 
+tests.push({ name: "swipe to unlock: set with the PIN and twice, opens the lock screen, five wrong put it away until the PIN", async run(pg){
+  const r = await pg.fn(async () => {
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    const $q = s => document.querySelector(s);
+    const snap = __T.lockSnapshot();
+    Object.keys(snap).forEach(k => localStorage.removeItem(k));
+    const locked = () => document.documentElement.classList.contains("locked");
+    const pin = async p => { for (const k of p) await lockDigit(k); await wait(30); };
+    const swipe = async seq => { for (const d of seq) await lswAdd(d); await wait(30); };
+    const out = {};
+    localStorage.setItem(LOCK_HASH_KEY, await pinHash("2468"));
+    localStorage.setItem(LOCK_ENABLED_KEY, "1");
+    localStorage.setItem(LOCK_KIND_KEY, "pin");
+
+    /* no pattern yet: no key on the lock screen, and Settings offers to set one */
+    lockOpenUnlock();
+    out.keyBefore = !$q("#lockSwipeKey").hidden;
+    unlockApp();
+    openSettings(); await wait(100); renderLockSettings();
+    out.offered = !$q("#lockSwipeWrap").hidden && $q("#lockSwipeSet").textContent;
+
+    /* setting it asks for the PIN first, then the pattern twice */
+    $q("#lockSwipeSet").click(); await wait(150);
+    out.asksPin = locked() && !$q("#lockPad").hidden;
+    await pin("2468"); await wait(100);
+    out.padOpen = !$q("#lockSwipe").hidden;
+    await swipe("UUD");
+    out.tooShortDone = !$q("#lsDone").hidden;
+    await swipe("L");
+    out.doneAt4 = !$q("#lsDone").hidden;
+    lswNext();
+    await swipe("UUDR");                                   /* not the same */
+    await wait(450);
+    out.mismatchBack = $q("#lockSub").textContent;
+    await swipe("UUDL"); lswNext(); await swipe("UUDL"); await wait(50);
+    const saved = lswSaved();
+    out.saved = !!saved && saved.n === 4 && !locked();
+    out.plain = Object.keys(localStorage).some(k => /UUDL/.test(localStorage.getItem(k) || ""));
+    renderLockSettings();
+    out.changeBtn = $q("#lockSwipeSet").textContent;
+
+    /* the lock screen: the key, a wrong pattern, then the right one */
+    lockOpenUnlock();
+    out.keyAfter = !$q("#lockSwipeKey").hidden;
+    $q("#lockSwipeKey").click();
+    await swipe("DDDD"); await wait(450);
+    out.wrongStays = locked() && lswFails() === 1;
+    await swipe("UUDL");
+    out.rightOpens = !locked() && lswFails() === 0;
+
+    /* five wrong put the key away; the PIN brings it back */
+    lockOpenUnlock(); $q("#lockSwipeKey").click();
+    for (let i = 0; i < 5; i++){ await swipe("RRRR"); await wait(420); }
+    out.awayAfter5 = !$q("#lockPad").hidden && $q("#lockSwipeKey").hidden && lswFails() === 5;
+    lswOpen("unlock");
+    out.cannotForce = $q("#lockSwipe").hidden;
+    await pin("2468");
+    lockOpenUnlock();
+    out.backAfterPin = !$q("#lockSwipeKey").hidden;
+    unlockApp();
+
+    /* a confirmation still wants the PIN, not a swipe */
+    lockConfirm("Delete everything");
+    out.confirmNoKey = $q("#lockSwipeKey").hidden;
+    lockConfirmEnd(false);
+
+    /* turning the lock off forgets the pattern too */
+    localStorage.removeItem(LOCK_SWIPE_KEY);
+    renderLockSettings();
+    out.removedOffer = $q("#lockSwipeSet").textContent;
+    sheetClose();
+    __T.lockRestore(snap);
+    return out;
+  });
+  assert.deepEqual(r, {
+    keyBefore:false, offered:"Set a swipe pattern", asksPin:true, padOpen:true,
+    tooShortDone:false, doneAt4:true, mismatchBack:"Swipe a new pattern — 4 to 8 swipes",
+    saved:true, plain:false, changeBtn:"Change swipe pattern",
+    keyAfter:true, wrongStays:true, rightOpens:true,
+    awayAfter5:true, cannotForce:true, backAfterPin:true, confirmNoKey:true,
+    removedOffer:"Set a swipe pattern"
+  });
+}});
+
 tests.push({ name: "a device that had Face ID on loses it on the next load; the PIN and passphrase stay", async run(pg){
   /* what 4.0.2 – 4.0.6 stored: the credential's record, and a third wrapping of the key */
   await pg.fn(() => {
