@@ -8,6 +8,9 @@ icon beside it — a repair, something that was not there before, or something
 existing made better. Guessing that from the wording alone does not work: “a bar
 fixed along the bottom” is not a bug.
 
+## 5.1.12 — 2026-12-19
+- fix: Lock screen: with no swipe pattern set, 0 and backspace stay in their columns — the empty fingerprint slot keeps its place
+
 ## 5.1.11 — 2026-12-19
 - new: Swipe to unlock: a fingerprint key beside 0 on the lock screen opens a swipe pad — swipe your pattern of 4 to 8 swipes, up, down, left or right, instead of typing the PIN. Set, change or remove it in Settings › App lock; the PIN is asked first, and five wrong patterns put the swipe key away until the PIN is entered
 
