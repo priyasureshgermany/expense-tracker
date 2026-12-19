@@ -6384,7 +6384,7 @@ const I18N_DE = {
 "Helper": "Helfer",
 "Edit it": "Bearbeiten",
 "Unlock with your swipe pattern": "Mit deinem Wischmuster entsperren",
-"Swipe a new pattern across the keypad — 4 to 8 swipes": "Wische ein neues Muster über das Tastenfeld – 4 bis 8 Wischbewegungen",
+"Swipe a new pattern across the keypad — one swipe is enough": "Wische ein neues Muster über das Tastenfeld – eine Wischbewegung reicht",
 "Swipe your pattern across the keypad": "Wische dein Muster über das Tastenfeld",
 "Swipe the same pattern again": "Wische dasselbe Muster noch einmal",
 "Too many wrong patterns — enter your PIN. Swipe works again after that.": "Zu viele falsche Muster – gib deine PIN ein. Danach funktioniert Wischen wieder.",
@@ -6396,8 +6396,9 @@ const I18N_DE = {
 "Set a swipe pattern": "Wischmuster festlegen",
 "Change swipe pattern": "Wischmuster ändern",
 "Remove swipe pattern": "Wischmuster entfernen",
-"Set — on the lock screen, swipe your pattern across the keypad. Five wrong patterns put it away until the PIN is entered.": "Festgelegt – wische auf dem Sperrbildschirm dein Muster über das Tastenfeld. Nach fünf falschen Mustern geht es erst nach Eingabe der PIN wieder.",
-"Unlock with a pattern of 4 to 8 swipes — up, down, left or right — instead of typing the PIN. The PIN still works.": "Entsperre mit einem Muster aus 4 bis 8 Wischbewegungen – nach oben, unten, links oder rechts – statt die PIN einzutippen. Die PIN funktioniert weiterhin.",
+"Set — on the lock screen, swipe your pattern across the keypad. A single swipe is easy to guess, so two wrong ones put it away until the PIN is entered.": "Festgelegt – wische auf dem Sperrbildschirm dein Muster über das Tastenfeld. Eine einzelne Wischbewegung ist leicht zu erraten, deshalb geht es nach zwei falschen erst nach Eingabe der PIN wieder.",
+"Set — on the lock screen, swipe your pattern across the keypad. A few wrong patterns put it away until the PIN is entered.": "Festgelegt – wische auf dem Sperrbildschirm dein Muster über das Tastenfeld. Nach ein paar falschen Mustern geht es erst nach Eingabe der PIN wieder.",
+"Unlock with a swipe across the keypad — up, down, left or right, one swipe or a few — instead of typing the PIN. The PIN still works.": "Entsperre mit einer Wischbewegung über das Tastenfeld – nach oben, unten, links oder rechts, eine oder mehrere – statt die PIN einzutippen. Die PIN funktioniert weiterhin.",
 "Enter your PIN to set a swipe pattern": "Gib deine PIN ein, um ein Wischmuster festzulegen",
 "Remove the swipe pattern?": "Wischmuster entfernen?",
 "The lock screen goes back to the PIN only. You can set a new pattern any time.": "Der Sperrbildschirm fragt wieder nur nach der PIN. Du kannst jederzeit ein neues Muster festlegen.",
@@ -8093,7 +8094,7 @@ if (APP_LANG === "de"){
 
 /* Both lines are rewritten by tools/bump-version.mjs on every release —
    edit the scheme there, not here. */
-const APP_VERSION = "5.1.13";
+const APP_VERSION = "5.1.14";
 const APP_BUILT = "2026-12-19";
 
 const KEY = "panappai.v1";
@@ -18048,7 +18049,11 @@ $("#lockPad").addEventListener("click", e => {
    ========================================================================= */
 const LOCK_SWIPE_KEY = "panappai.lock.swipe";            /* { h: hash, n: length } */
 const LOCK_SWIPE_FAILS_KEY = "panappai.lock.lswFails";
-const SWIPE_MIN = 4, SWIPE_MAX = 8, SWIPE_TRIES = 5;
+const SWIPE_MIN = 1, SWIPE_MAX = 8;
+/* One swipe is enough to open the app, but one swipe is one of four, so a
+   short pattern gets fewer wrong tries before the PIN is wanted: two for a
+   single swipe, three for two, five from three swipes on. */
+function lswTries(){ const s = lswSaved(); const n = s ? s.n : SWIPE_MAX; return n <= 1 ? 2 : n === 2 ? 3 : 5; }
 const SWIPE_ROT = { U:"-45deg", R:"45deg", D:"135deg", L:"-135deg" };
 function lswSaved(){
   try{
@@ -18064,13 +18069,13 @@ let swBuf = "", swFirst = "";
 function lswLive(){
   if (swMode === "setup1" || swMode === "setup2") return true;
   return lockMode === "unlock" && lockKind() === "pin" && !$("#lockPad").hidden &&
-    !!lswSaved() && lswFails() < SWIPE_TRIES;
+    !!lswSaved() && lswFails() < lswTries();
 }
 /** The fingerprint key shows only where a swipe can open the app right now. */
 function lswKeyShow(){
   const k = $("#lockSwipeKey");
   if (!k) return;
-  const on = lockMode === "unlock" && lockKind() === "pin" && !!lswSaved() && lswFails() < SWIPE_TRIES;
+  const on = lockMode === "unlock" && lockKind() === "pin" && !!lswSaved() && lswFails() < lswTries();
   k.classList.toggle("off", !on);
   k.disabled = !on;
   k.tabIndex = on ? 0 : -1;
@@ -18114,7 +18119,7 @@ function lswSetup(step){
   $("#lockCancel").hidden = true;
   $("#lsActs").hidden = false;
   $("#lockSub").textContent = step === "setup1"
-    ? "Swipe a new pattern across the keypad — 4 to 8 swipes"
+    ? "Swipe a new pattern across the keypad — one swipe is enough"
     : "Swipe the same pattern again";
   lswKeyShow();
   lswRender();
@@ -18155,11 +18160,11 @@ async function lswAdd(dir){
     lswShake();
     setTimeout(() => {
       lswReset();
-      if (fails >= SWIPE_TRIES){
+      if (fails >= lswTries()){
         lockOpenUnlock();
         lockSay(T("Too many wrong patterns — enter your PIN. Swipe works again after that."));
       } else {
-        lockSay(T("Not that pattern — try again") + " (" + (SWIPE_TRIES - fails) + " " + T("left") + ")");
+        lockSay(T("Not that pattern — try again") + " (" + (lswTries() - fails) + " " + T("left") + ")");
       }
     }, 380);
   } else if (swMode === "setup1"){
@@ -18441,8 +18446,9 @@ function renderLockSettings(){
   $("#lockSwipeRemove").hidden = !sw;
   $("#lockSwipeStatus").textContent = sw
     ? "Set — on the lock screen, swipe your pattern across the keypad. " +
-      "Five wrong patterns put it away until the PIN is entered."
-    : "Unlock with a pattern of 4 to 8 swipes — up, down, left or right — instead of typing the PIN. The PIN still works.";
+      (sw.n <= 1 ? "A single swipe is easy to guess, so two wrong ones put it away until the PIN is entered."
+                 : "A few wrong patterns put it away until the PIN is entered.")
+    : "Unlock with a swipe across the keypad — up, down, left or right, one swipe or a few — instead of typing the PIN. The PIN still works.";
   $("#lockQ").value = localStorage.getItem(LOCK_Q_KEY) || "";
   /* While the book is encrypted the answer is not a way to reset a PIN — it is
      one of the two things that can open the key at all. */

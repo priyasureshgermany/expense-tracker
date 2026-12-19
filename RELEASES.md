@@ -8,6 +8,9 @@ icon beside it — a repair, something that was not there before, or something
 existing made better. Guessing that from the wording alone does not work: “a bar
 fixed along the bottom” is not a bug.
 
+## 5.1.14 — 2026-12-19
+- better: Swipe to unlock: one swipe is enough — set a single swipe, up, down, left or right, and that swipe opens the app. A one-swipe pattern gets two wrong tries before the PIN is wanted
+
 ## 5.1.13 — 2026-12-19
 - better: Swipe to unlock happens on the PIN screen itself: swipe your pattern across the keypad — no separate pad — and tapping a number still types the PIN. Setting a pattern up in Settings uses the same screen, with Done and Cancel under the keypad
 
