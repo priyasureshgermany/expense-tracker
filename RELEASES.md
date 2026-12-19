@@ -8,6 +8,9 @@ icon beside it — a repair, something that was not there before, or something
 existing made better. Guessing that from the wording alone does not work: “a bar
 fixed along the bottom” is not a bug.
 
+## 5.1.13 — 2026-12-19
+- better: Swipe to unlock happens on the PIN screen itself: swipe your pattern across the keypad — no separate pad — and tapping a number still types the PIN. Setting a pattern up in Settings uses the same screen, with Done and Cancel under the keypad
+
 ## 5.1.12 — 2026-12-19
 - fix: Lock screen: with no swipe pattern set, 0 and backspace stay in their columns — the empty fingerprint slot keeps its place
 

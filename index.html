@@ -3846,19 +3846,11 @@ html.locked #lockScreen::before{
    slot, invisible and out of reach. */
 .lock-pad button.lk-swipe.off{visibility:hidden;pointer-events:none}
 .lock-pad button.lk-swipe svg{width:26px;height:26px}
-.lock-swipe{width:100%;max-width:240px;display:flex;flex-direction:column;align-items:center;gap:14px}
-.lock-swipe[hidden]{display:none}
-.ls-pad{
-  position:relative;width:100%;aspect-ratio:1;border-radius:28px;
-  background:rgba(255,255,255,.1);border:1px dashed rgba(255,255,255,.35);
-  display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none;
-  outline:none;cursor:grab;
-}
-.ls-pad:focus-visible{border-style:solid;border-color:#fff}
-.ls-fp{color:rgba(255,255,255,.55);display:grid;place-items:center}
-.ls-fp svg{width:64px;height:64px}
-.ls-pad.on .ls-fp{color:#fff}
-/* a brief arrow for each swipe, so you can feel it was taken */
+/* Swipes are drawn on the keypad itself: a press that travels is a swipe, one
+   that stays put is a tap on the digit under it. No scrolling or zooming there. */
+.lock-pad{position:relative;touch-action:none;-webkit-user-select:none;user-select:none}
+.lock-pad.hint{animation:lsHint .9s ease-out}
+@keyframes lsHint{0%,100%{filter:none}40%{filter:drop-shadow(0 0 14px rgba(255,255,255,.55))}}
 .ls-arrow{position:absolute;inset:0;display:grid;place-items:center;opacity:0;pointer-events:none}
 .ls-arrow::before{
   content:"";width:44px;height:44px;border-top:5px solid #fff;border-right:5px solid #fff;border-radius:3px;
@@ -3867,10 +3859,9 @@ html.locked #lockScreen::before{
 .ls-arrow.go{animation:lsFlash .42s ease-out}
 @keyframes lsFlash{0%{opacity:.95}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.ls-arrow.go{animation-duration:.01s}}
-.ls-dots{display:flex;gap:8px;min-height:12px}
-.ls-dots span{width:10px;height:10px;border-radius:50%;background:#fff}
-.ls-dots.shake{animation:shake .38s}
-.ls-acts{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%}
+.ls-dots[hidden]{display:none}
+.ls-acts{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;max-width:240px}
+.ls-acts[hidden]{display:none}
 .ls-acts .lr-go{width:100%}
 .ls-acts [hidden]{display:none}
 .lr-q{font-size:14px;font-weight:600;color:#fff;line-height:1.4;margin-bottom:2px}
@@ -4047,6 +4038,8 @@ html.locked #lockScreen::before{
     </div>
     <div class="lock-sub" id="lockSub">Enter your PIN</div>
     <div class="lock-dots" id="lockDots"><span></span><span></span><span></span><span></span></div>
+    <!-- in place of the PIN dots while a pattern is being swiped: one per swipe -->
+    <div class="lock-dots ls-dots" id="lsDots" aria-live="polite" hidden></div>
     <div class="lock-msg" id="lockMsg" hidden></div>
     <div class="lock-recover" id="lockPassWrap" hidden>
       <input class="lr-in" id="lockPass" type="password" autocomplete="current-password"
@@ -4071,22 +4064,14 @@ html.locked #lockScreen::before{
       <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button>
       <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button>
       <button type="button" data-k="swipe" class="lk-swipe off" id="lockSwipeKey" aria-label="Unlock with your swipe pattern" aria-hidden="true" tabindex="-1" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.2 7.4A7.5 7.5 0 0 1 19.5 12v1.2"/><path d="M4.6 10.6a7.6 7.6 0 0 0-.1 1.4v2.4"/><path d="M8.3 19.6A12 12 0 0 1 7.5 15v-3a4.5 4.5 0 0 1 9 0v1.5"/><path d="M12 12v3.5a8.6 8.6 0 0 0 1.4 4.6"/><path d="M16.5 16.6a12.4 12.4 0 0 1-.6 3.4"/><path d="M19.3 16.4a15.5 15.5 0 0 1-.8 2.6"/><path d="M9.2 4.3A7.5 7.5 0 0 1 16.6 5"/></svg></button><button type="button" data-k="0">0</button>
-      <button type="button" data-k="back" aria-label="Backspace">
+      <span class="ls-arrow" id="lsArrow" aria-hidden="true"></span><button type="button" data-k="back" aria-label="Backspace">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4H8l-6 8 6 8h13a2 2 0 002-2V6a2 2 0 00-2-2z"/><path d="M18 9l-6 6M12 9l6 6"/></svg>
       </button>
     </div>
-    <!-- Swipe to unlock: a pattern of 4 to 8 swipes, up, down, left or right -->
-    <div class="lock-swipe" id="lockSwipe" hidden>
-      <div class="ls-pad" id="lsPad" tabindex="0" role="application"
-           aria-label="Swipe pad. Swipe up, down, left or right, or use the arrow keys.">
-        <span class="ls-fp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.2 7.4A7.5 7.5 0 0 1 19.5 12v1.2"/><path d="M4.6 10.6a7.6 7.6 0 0 0-.1 1.4v2.4"/><path d="M8.3 19.6A12 12 0 0 1 7.5 15v-3a4.5 4.5 0 0 1 9 0v1.5"/><path d="M12 12v3.5a8.6 8.6 0 0 0 1.4 4.6"/><path d="M16.5 16.6a12.4 12.4 0 0 1-.6 3.4"/><path d="M19.3 16.4a15.5 15.5 0 0 1-.8 2.6"/><path d="M9.2 4.3A7.5 7.5 0 0 1 16.6 5"/></svg></span>
-        <span class="ls-arrow" id="lsArrow" aria-hidden="true"></span>
-      </div>
-      <div class="ls-dots" id="lsDots" aria-live="polite"></div>
-      <div class="ls-acts">
-        <button class="lr-go" id="lsDone" type="button" hidden>Done</button>
-        <button class="lock-forgot" id="lsBack" type="button">Use PIN instead</button>
-      </div>
+    <!-- Swipe to unlock happens on the keypad itself: Done and Cancel while one is set up -->
+    <div class="ls-acts" id="lsActs" hidden>
+      <button class="lr-go" id="lsDone" type="button" hidden>Done</button>
+      <button class="lock-forgot" id="lsBack" type="button">Cancel</button>
     </div>
     <button class="lock-forgot" id="lockForgot">Forgot PIN?</button>
     <button class="lock-forgot" id="lockCancel" hidden>Cancel</button>
@@ -6399,10 +6384,8 @@ const I18N_DE = {
 "Helper": "Helfer",
 "Edit it": "Bearbeiten",
 "Unlock with your swipe pattern": "Mit deinem Wischmuster entsperren",
-"Swipe pad. Swipe up, down, left or right, or use the arrow keys.": "Wischfeld. Wische nach oben, unten, links oder rechts, oder nutze die Pfeiltasten.",
-"Use PIN instead": "Stattdessen PIN nutzen",
-"Swipe your pattern": "Wische dein Muster",
-"Swipe a new pattern — 4 to 8 swipes": "Wische ein neues Muster – 4 bis 8 Wischbewegungen",
+"Swipe a new pattern across the keypad — 4 to 8 swipes": "Wische ein neues Muster über das Tastenfeld – 4 bis 8 Wischbewegungen",
+"Swipe your pattern across the keypad": "Wische dein Muster über das Tastenfeld",
 "Swipe the same pattern again": "Wische dasselbe Muster noch einmal",
 "Too many wrong patterns — enter your PIN. Swipe works again after that.": "Zu viele falsche Muster – gib deine PIN ein. Danach funktioniert Wischen wieder.",
 "Not that pattern — try again": "Nicht dieses Muster – versuch es noch einmal",
@@ -6413,7 +6396,7 @@ const I18N_DE = {
 "Set a swipe pattern": "Wischmuster festlegen",
 "Change swipe pattern": "Wischmuster ändern",
 "Remove swipe pattern": "Wischmuster entfernen",
-"Set — tap the fingerprint key beside 0 on the lock screen, then swipe your pattern. Five wrong patterns put it away until the PIN is entered.": "Festgelegt – tippe auf dem Sperrbildschirm auf die Fingerabdruck-Taste neben der 0 und wische dein Muster. Nach fünf falschen Mustern geht es erst nach Eingabe der PIN wieder.",
+"Set — on the lock screen, swipe your pattern across the keypad. Five wrong patterns put it away until the PIN is entered.": "Festgelegt – wische auf dem Sperrbildschirm dein Muster über das Tastenfeld. Nach fünf falschen Mustern geht es erst nach Eingabe der PIN wieder.",
 "Unlock with a pattern of 4 to 8 swipes — up, down, left or right — instead of typing the PIN. The PIN still works.": "Entsperre mit einem Muster aus 4 bis 8 Wischbewegungen – nach oben, unten, links oder rechts – statt die PIN einzutippen. Die PIN funktioniert weiterhin.",
 "Enter your PIN to set a swipe pattern": "Gib deine PIN ein, um ein Wischmuster festzulegen",
 "Remove the swipe pattern?": "Wischmuster entfernen?",
@@ -8110,7 +8093,7 @@ if (APP_LANG === "de"){
 
 /* Both lines are rewritten by tools/bump-version.mjs on every release —
    edit the scheme there, not here. */
-const APP_VERSION = "5.1.12";
+const APP_VERSION = "5.1.13";
 const APP_BUILT = "2026-12-19";
 
 const KEY = "panappai.v1";
@@ -17776,7 +17759,7 @@ let lockFirstPin = "";
 
 function lockRenderDots(){
   $$("#lockDots span").forEach((s, i) => s.classList.toggle("filled", i < lockBuf.length));
-  if (!$("#lockPad").hidden && typeof lswClose === "function"){ lswClose(); lswKeyShow(); }
+  if (typeof lswKeyShow === "function"){ if (lockMode !== "swipe") lswReset(); lswKeyShow(); }
 }
 function lockShake(){
   const d = $("#lockDots");
@@ -17788,7 +17771,7 @@ function lockHideLogin(){
   const w = $("#lockLoginWrap");
   if (w) w.hidden = true;
   loginFlow = null;
-  if (typeof lswClose === "function") lswClose();
+  if (typeof lswClose === "function" && lockMode !== "swipe") lswClose();
 }
 function lockOpenLogin(flow, sub){
   document.documentElement.classList.add("locked");
@@ -17998,6 +17981,8 @@ function lockOpenSetup(){
   lockRenderDots();
 }
 async function lockDigit(k){
+  if (lockMode === "swipe") return;               /* setting up a pattern: swipes only */
+  if (swMode === "unlock" && typeof lswReset === "function") lswReset();
   if (k === "back"){ lockBuf = lockBuf.slice(0, -1); lockRenderDots(); return; }
   if (lockBuf.length >= 4) return;
   lockBuf += k;
@@ -18039,7 +18024,12 @@ async function lockDigit(k){
 $("#lockPad").addEventListener("click", e => {
   const b = e.target.closest("button[data-k]");
   if (!b) return;
-  if (b.dataset.k === "swipe"){ lswOpen("unlock"); return; }
+  if (b.dataset.k === "swipe"){
+    lockSay(T("Swipe your pattern across the keypad"));
+    const p = $("#lockPad");
+    p.classList.remove("hint"); void p.offsetWidth; p.classList.add("hint");
+    return;
+  }
   lockDigit(b.dataset.k);
 });
 
@@ -18068,54 +18058,83 @@ function lswSaved(){
 }
 function lswFails(){ return parseInt(localStorage.getItem(LOCK_SWIPE_FAILS_KEY) || "0", 10) || 0; }
 function lswHash(seq){ return pinHash("swipe:" + seq); }
-let swMode = null;          /* "unlock" | "setup1" | "setup2" */
+let swMode = null;          /* null | "unlock" | "setup1" | "setup2" */
 let swBuf = "", swFirst = "";
+/** Whether a swipe on the keypad counts right now. */
+function lswLive(){
+  if (swMode === "setup1" || swMode === "setup2") return true;
+  return lockMode === "unlock" && lockKind() === "pin" && !$("#lockPad").hidden &&
+    !!lswSaved() && lswFails() < SWIPE_TRIES;
+}
 /** The fingerprint key shows only where a swipe can open the app right now. */
 function lswKeyShow(){
   const k = $("#lockSwipeKey");
   if (!k) return;
-  const on = !!(lockMode === "unlock" && lockKind() === "pin" && lswSaved() && lswFails() < SWIPE_TRIES);
+  const on = lockMode === "unlock" && lockKind() === "pin" && !!lswSaved() && lswFails() < SWIPE_TRIES;
   k.classList.toggle("off", !on);
   k.disabled = !on;
   k.tabIndex = on ? 0 : -1;
   if (on) k.removeAttribute("aria-hidden"); else k.setAttribute("aria-hidden", "true");
 }
+/* the PIN's dots, or one dot per swipe while a pattern is under way */
 function lswRender(){
   const d = $("#lsDots");
+  const setting = swMode === "setup1" || swMode === "setup2";
+  const show = setting || swBuf.length > 0;
+  d.hidden = !show;
+  $("#lockDots").hidden = show || $("#lockPad").hidden;
   d.innerHTML = "";
-  for (let i = 0; i < swBuf.length; i++) d.appendChild(el("span"));
+  const n = Math.max(swBuf.length, setting && swMode === "setup2" ? swFirst.length : (setting ? SWIPE_MIN : 0));
+  for (let i = 0; i < n; i++){
+    const sp = el("span");
+    if (i < swBuf.length) sp.classList.add("filled");
+    d.appendChild(sp);
+  }
   $("#lsDone").hidden = !(swMode === "setup1" && swBuf.length >= SWIPE_MIN);
 }
-function lswOpen(mode){
-  if (mode === "unlock" && (!lswSaved() || lswFails() >= SWIPE_TRIES)) return;
-  swMode = mode; swBuf = ""; if (mode !== "setup2") swFirst = "";
+/** Back to the plain PIN screen: no pattern under way. */
+function lswReset(){
+  if (swMode === "setup1" || swMode === "setup2") return;
+  swMode = null; swBuf = "";
+  const d = $("#lsDots");
+  if (d) d.hidden = true;
+  const dots = $("#lockDots"), pad = $("#lockPad");
+  if (dots && pad && !pad.hidden) dots.hidden = false;
+}
+/** Setting a pattern up, on the same PIN screen: the keypad stays, digits rest. */
+function lswSetup(step){
+  swMode = step; swBuf = "";
+  if (step === "setup1") swFirst = "";
   document.documentElement.classList.add("locked");
+  lockMode = "swipe"; lockBuf = ""; lockFirstPin = "";
   lockSay("");
-  $("#lockPad").hidden = true;
-  $("#lockDots").hidden = true;
+  $("#lockPad").hidden = false;
   $("#lockForgot").hidden = true;
   $("#lockRecover").hidden = true;
-  $("#lockSwipe").hidden = false;
-  $("#lockSub").textContent = mode === "unlock" ? "Swipe your pattern"
-    : mode === "setup1" ? "Swipe a new pattern — 4 to 8 swipes"
+  $("#lockCancel").hidden = true;
+  $("#lsActs").hidden = false;
+  $("#lockSub").textContent = step === "setup1"
+    ? "Swipe a new pattern across the keypad — 4 to 8 swipes"
     : "Swipe the same pattern again";
-  $("#lsBack").textContent = mode === "unlock" ? "Use PIN instead" : "Cancel";
+  lswKeyShow();
   lswRender();
-  setTimeout(() => { try{ $("#lsPad").focus({ preventScroll:true }); }catch(e){} }, 50);
 }
-/** Back to the keypad, the way the lock screen was before the swipe pad. */
+/** Done with setting up, or never started: everything swipe-only put away. */
 function lswClose(){
   swMode = null; swBuf = ""; swFirst = "";
-  const w = $("#lockSwipe");
-  if (w) w.hidden = true;
+  const a = $("#lsActs"); if (a) a.hidden = true;
+  const d = $("#lsDots"); if (d) d.hidden = true;
 }
 function lswShake(){
   const d = $("#lsDots");
   d.classList.remove("shake"); void d.offsetWidth; d.classList.add("shake");
 }
 async function lswAdd(dir){
-  if (!swMode || swBuf.length >= SWIPE_MAX) return;
+  if (!lswLive()) return;
+  if (!swMode) swMode = "unlock";
+  if (swBuf.length >= SWIPE_MAX) return;
   swBuf += dir;
+  lockSay("");
   const a = $("#lsArrow");
   a.style.setProperty("--r", SWIPE_ROT[dir]);
   a.classList.remove("go"); void a.offsetWidth; a.classList.add("go");
@@ -18123,7 +18142,8 @@ async function lswAdd(dir){
   if (swMode === "unlock"){
     const saved = lswSaved();
     if (!saved || swBuf.length < saved.n) return;
-    const ok = (await lswHash(swBuf)) === saved.h;
+    const tried = swBuf;
+    const ok = (await lswHash(tried)) === saved.h;
     if (ok){
       localStorage.removeItem(LOCK_SWIPE_FAILS_KEY);
       lswClose();
@@ -18134,7 +18154,7 @@ async function lswAdd(dir){
     localStorage.setItem(LOCK_SWIPE_FAILS_KEY, String(fails));
     lswShake();
     setTimeout(() => {
-      swBuf = ""; lswRender();
+      lswReset();
       if (fails >= SWIPE_TRIES){
         lockOpenUnlock();
         lockSay(T("Too many wrong patterns — enter your PIN. Swipe works again after that."));
@@ -18155,36 +18175,41 @@ async function lswAdd(dir){
       renderLockSettings();
     } else {
       lswShake();
-      setTimeout(() => { lswOpen("setup1"); lockSay(T("The two patterns differ — start again")); }, 380);
+      setTimeout(() => { lswSetup("setup1"); lockSay(T("The two patterns differ — start again")); }, 380);
     }
   }
 }
 function lswNext(){
   if (swMode !== "setup1" || swBuf.length < SWIPE_MIN) return;
   swFirst = swBuf;
-  lswOpen("setup2");
+  lswSetup("setup2");
 }
-/* A swipe is a press, a move of at least 28px, and a release: its direction is
-   whichever way it went furthest. The arrow keys do the same from a keyboard. */
+/* A press on the keypad that travels 28px or more before it lets go is a
+   swipe, in whichever direction it went furthest, and the digit it started on
+   is not typed. One that stays put is a tap, and types its digit as always.
+   Arrow keys on a keyboard swipe too. */
 (() => {
-  const pad = $("#lsPad");
-  let x0 = null, y0 = 0;
+  const pad = $("#lockPad");
+  let x0 = null, y0 = 0, swipedAt = 0;
   pad.addEventListener("pointerdown", e => {
+    if (!lswLive()) { x0 = null; return; }
     x0 = e.clientX; y0 = e.clientY;
-    pad.classList.add("on");
-    try{ pad.setPointerCapture(e.pointerId); }catch(err){}
   });
-  const end = e => {
-    pad.classList.remove("on");
+  pad.addEventListener("pointerup", e => {
     if (x0 === null) return;
     const dx = e.clientX - x0, dy = e.clientY - y0;
     x0 = null;
-    if (Math.max(Math.abs(dx), Math.abs(dy)) < 28) return;    /* a tap, not a swipe */
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 28) return;    /* a tap: the digit gets it */
+    swipedAt = Date.now();
     lswAdd(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "R" : "L") : (dy > 0 ? "D" : "U"));
-  };
-  pad.addEventListener("pointerup", end);
-  pad.addEventListener("pointercancel", () => { x0 = null; pad.classList.remove("on"); });
-  pad.addEventListener("keydown", e => {
+  });
+  pad.addEventListener("pointercancel", () => { x0 = null; });
+  /* the click a swipe ends with is not a digit */
+  pad.addEventListener("click", e => {
+    if (Date.now() - swipedAt < 400){ e.preventDefault(); e.stopImmediatePropagation(); swipedAt = 0; }
+  }, true);
+  document.addEventListener("keydown", e => {
+    if (!document.documentElement.classList.contains("locked") || !lswLive()) return;
     const d = { ArrowUp:"U", ArrowDown:"D", ArrowLeft:"L", ArrowRight:"R" }[e.key];
     if (d){ e.preventDefault(); lswAdd(d); }
     else if (e.key === "Enter" && swMode === "setup1"){ e.preventDefault(); lswNext(); }
@@ -18192,10 +18217,8 @@ function lswNext(){
 })();
 $("#lsDone").addEventListener("click", lswNext);
 $("#lsBack").addEventListener("click", () => {
-  const setting = swMode === "setup1" || swMode === "setup2";
   lswClose();
-  if (setting){ unlockApp(); return; }    /* setting it up from Settings: back to the app */
-  lockOpenUnlock();
+  unlockApp();                          /* setting it up from Settings: back to the app */
 });
 /* ---------- forgotten PIN: answer the security question, then set a new one ----------
    The PIN itself is only ever stored as a salted hash, so it can't be shown back —
@@ -18417,7 +18440,7 @@ function renderLockSettings(){
   $("#lockSwipeSet").textContent = sw ? "Change swipe pattern" : "Set a swipe pattern";
   $("#lockSwipeRemove").hidden = !sw;
   $("#lockSwipeStatus").textContent = sw
-    ? "Set — tap the fingerprint key beside 0 on the lock screen, then swipe your pattern. " +
+    ? "Set — on the lock screen, swipe your pattern across the keypad. " +
       "Five wrong patterns put it away until the PIN is entered."
     : "Unlock with a pattern of 4 to 8 swipes — up, down, left or right — instead of typing the PIN. The PIN still works.";
   $("#lockQ").value = localStorage.getItem(LOCK_Q_KEY) || "";
@@ -18442,7 +18465,7 @@ $("#lockSwipeSet").addEventListener("click", async () => {
   /* the PIN first: whoever sets a way in must know the one there is */
   sheetClose();
   if (!(await lockConfirm(T("Enter your PIN to set a swipe pattern")))) return;
-  lswOpen("setup1");
+  lswSetup("setup1");
 });
 $("#lockSwipeRemove").addEventListener("click", async () => {
   if (!(await askConfirm({
