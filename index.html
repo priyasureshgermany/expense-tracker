@@ -8094,7 +8094,7 @@ if (APP_LANG === "de"){
 
 /* Both lines are rewritten by tools/bump-version.mjs on every release —
    edit the scheme there, not here. */
-const APP_VERSION = "5.1.15";
+const APP_VERSION = "5.1.16";
 const APP_BUILT = "2026-12-19";
 
 const KEY = "panappai.v1";
@@ -18075,7 +18075,10 @@ function lswLive(){
 function lswKeyShow(){
   const k = $("#lockSwipeKey");
   if (!k) return;
-  const on = lockMode === "unlock" && lockKind() === "pin" && !!lswSaved() && lswFails() < lswTries();
+  /* on the unlock screen once a pattern is set, and while one is being set up,
+     so the screen you set it on looks like the one you will use it on */
+  const on = lockMode === "swipe" ||
+    (lockMode === "unlock" && lockKind() === "pin" && !!lswSaved() && lswFails() < lswTries());
   k.classList.toggle("off", !on);
   k.disabled = !on;
   k.tabIndex = on ? 0 : -1;
