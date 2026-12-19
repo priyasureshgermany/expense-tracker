@@ -1581,8 +1581,8 @@ tests.push({ name: "swipe to unlock: on the PIN screen itself — set with the P
     out.sameScreen = locked() && !$q("#lockPad").hidden && !$q("#lsActs").hidden && !$q("#lsDots").hidden && $q("#lockDots").hidden;
     await pin("13");                                   /* digits rest while setting up */
     out.digitsRest = lockBuf === "";
+    out.tooShortDone = !$q("#lsDone").hidden;           /* nothing swiped yet */
     await swipe("UUD");
-    out.tooShortDone = !$q("#lsDone").hidden;
     await swipe("L");
     out.doneAt4 = !$q("#lsDone").hidden;
     lswNext();
@@ -1631,6 +1631,19 @@ tests.push({ name: "swipe to unlock: on the PIN screen itself — set with the P
     out.confirmNoSwipe = locked();
     lockConfirmEnd(false);
 
+    /* one swipe is enough: set with one, opens with one, two wrong put it away */
+    lswSetup("setup1"); await swipe("R");
+    out.oneDone = !$q("#lsDone").hidden;
+    lswNext(); await swipe("R"); await wait(50);
+    out.oneSaved = (lswSaved() || {}).n === 1 && !locked();
+    lockOpenUnlock(); await swipe("R");
+    out.oneOpens = !locked();
+    lockOpenUnlock(); await swipe("U"); await wait(420);
+    out.oneLeft = $q("#lockMsg").textContent;
+    await swipe("D"); await wait(420);
+    out.oneAway = $q("#lockSwipeKey").classList.contains("off");
+    await pin("2468");
+
     localStorage.removeItem(LOCK_SWIPE_KEY);
     renderLockSettings();
     out.removedOffer = $q("#lockSwipeSet").textContent;
@@ -1640,11 +1653,12 @@ tests.push({ name: "swipe to unlock: on the PIN screen itself — set with the P
   });
   assert.deepEqual(r, {
     keyBefore:false, columns:true, offered:"Set a swipe pattern", asksPin:true, sameScreen:true, digitsRest:true,
-    tooShortDone:false, doneAt4:true, mismatchBack:"Swipe a new pattern across the keypad — 4 to 8 swipes",
+    tooShortDone:false, doneAt4:true, mismatchBack:"Swipe a new pattern across the keypad — one swipe is enough",
     saved:true, plain:false, changeBtn:"Change swipe pattern",
     keyAfter:true, hint:"Swipe your pattern across the keypad", swipeNotDigit:true, tapTypes:true,
     wrongStays:true, rightOpens:true,
     awayAfter5:true, cannotSwipe:true, backAfterPin:true, confirmNoKey:true, confirmNoSwipe:true,
+    oneDone:true, oneSaved:true, oneOpens:true, oneLeft:"Not that pattern — try again (1 left)", oneAway:true,
     removedOffer:"Set a swipe pattern"
   });
 }});
